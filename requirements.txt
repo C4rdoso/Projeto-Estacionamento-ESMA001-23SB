@@ -1,0 +1,12 @@
+# PyTorch CPU-only (necessário na Raspberry Pi, sem GPU/CUDA).
+--index-url https://download.pytorch.org/whl/cpu
+--extra-index-url https://pypi.org/simple
+
+torch
+torchvision
+
+ultralytics
+fastapi
+uvicorn[standard]
+opencv-python-headless
+python-multipart

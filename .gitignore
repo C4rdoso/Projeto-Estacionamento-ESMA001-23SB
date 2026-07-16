@@ -1,0 +1,23 @@
+# Ambiente virtual
+venv/
+.venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Pesos e binários de modelo
+models/*.pt
+models/*.onnx
+*.pt
+
+# Dados de execução
+data/spots.json
+
+# Notas privadas do Claude
+CLAUDE.md
+
+# Editor / SO
+.vscode/
+.idea/
+*.swp

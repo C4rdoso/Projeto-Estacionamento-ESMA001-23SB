@@ -1,0 +1,94 @@
+"""API FastAPI do estacionamento automático."""
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from . import config
+from .models import Spot, SpotIn
+from .spots import SpotStore
+from .worker import DetectionWorker
+
+spot_store = SpotStore()
+worker: DetectionWorker | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global worker
+    worker = DetectionWorker(spot_store)
+    worker.start()
+    yield
+    worker.stop()
+
+
+app = FastAPI(title="Estacionamento Automático", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=str(config.BASE_DIR / "app" / "static")), name="static")
+
+
+@app.get("/")
+async def index():
+    return FileResponse(str(config.BASE_DIR / "app" / "static" / "index.html"))
+
+
+@app.get("/api/config")
+async def get_config():
+    return {"width": config.FRAME_WIDTH, "height": config.FRAME_HEIGHT}
+
+
+@app.get("/api/spots", response_model=list[Spot])
+async def list_spots():
+    statuses = worker.latest_statuses() if worker else {}
+    return [
+        Spot(id=s["id"], name=s["name"], points=s["points"], occupied=statuses.get(s["id"], False))
+        for s in spot_store.list()
+    ]
+
+
+@app.post("/api/spots", response_model=Spot)
+async def create_spot(spot_in: SpotIn):
+    spot = spot_store.create(spot_in.name, spot_in.points)
+    return Spot(**spot, occupied=False)
+
+
+@app.put("/api/spots/{spot_id}", response_model=Spot)
+async def update_spot(spot_id: str, spot_in: SpotIn):
+    spot = spot_store.update(spot_id, spot_in.name, spot_in.points)
+    if spot is None:
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    return Spot(**spot, occupied=False)
+
+
+@app.delete("/api/spots/{spot_id}")
+async def delete_spot(spot_id: str):
+    if not spot_store.delete(spot_id):
+        raise HTTPException(status_code=404, detail="Vaga não encontrada")
+    return {"deleted": spot_id}
+
+
+def _mjpeg_generator():
+    boundary = b"frame"
+    min_interval = 1.0 / config.STREAM_FPS
+    while True:
+        start = time.time()
+        jpeg = worker.latest_jpeg() if worker else None
+        if jpeg is not None:
+            yield (
+                b"--" + boundary + b"\r\n"
+                b"Content-Type: image/jpeg\r\n"
+                b"Content-Length: " + str(len(jpeg)).encode() + b"\r\n\r\n"
+                + jpeg + b"\r\n"
+            )
+        elapsed = time.time() - start
+        if elapsed < min_interval:
+            time.sleep(min_interval - elapsed)
+
+
+@app.get("/video_feed")
+async def video_feed():
+    return StreamingResponse(
+        _mjpeg_generator(),
+        media_type="multipart/x-mixed-replace; boundary=frame",
+    )

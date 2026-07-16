@@ -1,0 +1,32 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Estacionamento Automático</title>
+</head>
+<body>
+<h1>Estacionamento Automático</h1>
+
+<div id="video-wrap" style="position: relative;">
+  <img id="video" src="/video_feed" alt="Câmera">
+  <canvas id="overlay" style="position: absolute; top: 0; left: 0;"></canvas>
+</div>
+
+<p>
+  <button id="btn-new">Nova vaga</button>
+  <button id="btn-finish" disabled>Concluir vaga</button>
+  <button id="btn-cancel" disabled>Cancelar</button>
+  <span id="draw-hint"></span>
+</p>
+
+<h2>Vagas cadastradas</h2>
+<table id="spot-table" border="1" cellpadding="4">
+  <thead>
+    <tr><th>Nome</th><th>Status</th><th>Ações</th></tr>
+  </thead>
+  <tbody id="spot-tbody"></tbody>
+</table>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
