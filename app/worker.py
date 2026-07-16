@@ -1,7 +1,7 @@
 """Thread de captura contínua + inferência periódica.
 
 A câmera é capturada e re-anotada em tempo real, a uma taxa alta
-(config.CAPTURE_FPS), para que o vídeo no /video_feed pareça ao vivo. A
+(settings.capture_fps), para que o vídeo no /video_feed pareça ao vivo. A
 inferência do YOLO (cara, computacionalmente) roda só a cada X segundos
 (intervalo configurável pela tela) — entre um ciclo e outro, os frames ao
 vivo continuam sendo anotados com o resultado da última inferência.
@@ -75,12 +75,15 @@ class DetectionWorker:
     def _apply_settings(self, settings: dict):
         self._detector.confidence = settings["confidence_threshold"]
         self._jpeg_quality = settings["jpeg_quality"]
+        self._capture_fps = settings["capture_fps"]
         self._camera.apply_controls(settings.get("camera_controls", {}))
+
+    def get_capture_fps(self) -> float:
+        return self._capture_fps
 
     # --- loop principal: captura ao vivo, inferência periódica ---
 
     def _run(self):
-        min_frame_interval = 1.0 / config.CAPTURE_FPS
         while not self._stop:
             loop_start = time.time()
             frame = self._camera.capture_frame()
@@ -101,6 +104,7 @@ class DetectionWorker:
                     self._latest_jpeg = jpeg.tobytes()
                     self._latest_statuses = statuses
 
+            min_frame_interval = 1.0 / self._capture_fps
             elapsed = time.time() - loop_start
             if elapsed < min_frame_interval:
                 time.sleep(min_frame_interval - elapsed)

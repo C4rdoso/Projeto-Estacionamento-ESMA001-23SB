@@ -68,6 +68,7 @@ function renderSettings(settings) {
   const entries = [
     ["Qualidade JPEG", settings.jpeg_quality],
     ["Limiar de confiança", settings.confidence_threshold],
+    ["Taxa de captura (fps)", settings.capture_fps],
     ["Controles de câmera", JSON.stringify(settings.camera_controls)],
   ];
   entries.forEach(([label, value]) => {

@@ -1,4 +1,5 @@
 """API FastAPI do estacionamento automático."""
+import threading
 import time
 from contextlib import asynccontextmanager
 
@@ -15,6 +16,7 @@ from .worker import DetectionWorker
 spot_store = SpotStore()
 settings_store = SettingsStore()
 worker: DetectionWorker | None = None
+_shutdown_event = threading.Event()
 
 
 @asynccontextmanager
@@ -23,6 +25,9 @@ async def lifespan(app: FastAPI):
     worker = DetectionWorker(spot_store, settings_store)
     worker.start()
     yield
+    # Sinaliza para o generator do /video_feed (rodando em threadpool) parar
+    # de vez, senão uma conexão de streaming aberta impede o shutdown limpo.
+    _shutdown_event.set()
     worker.stop()
 
 
@@ -79,6 +84,7 @@ async def get_status():
         "seconds_remaining": worker.seconds_remaining() if worker else 0.0,
         "confidence_threshold": settings["confidence_threshold"],
         "jpeg_quality": settings["jpeg_quality"],
+        "capture_fps": settings["capture_fps"],
         "camera_controls": settings["camera_controls"],
     }
 
@@ -101,8 +107,7 @@ async def reload_settings():
 
 def _mjpeg_generator():
     boundary = b"frame"
-    min_interval = 1.0 / config.CAPTURE_FPS
-    while True:
+    while not _shutdown_event.is_set():
         start = time.time()
         jpeg = worker.latest_jpeg() if worker else None
         if jpeg is not None:
@@ -112,6 +117,7 @@ def _mjpeg_generator():
                 b"Content-Length: " + str(len(jpeg)).encode() + b"\r\n\r\n"
                 + jpeg + b"\r\n"
             )
+        min_interval = 1.0 / (worker.get_capture_fps() if worker else 10)
         elapsed = time.time() - start
         if elapsed < min_interval:
             time.sleep(min_interval - elapsed)

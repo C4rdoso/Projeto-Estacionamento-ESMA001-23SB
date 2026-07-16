@@ -10,8 +10,12 @@ import threading
 from . import config
 
 DEFAULT_SETTINGS = {
-    "jpeg_quality": 80,
+    "jpeg_quality": 90,
     "confidence_threshold": 0.4,
+    # Taxa de captura/anotação/envio do vídeo ao vivo (independente do
+    # intervalo de inferência). Medido ~26 fps de captura+encode a 1280x720
+    # no Pi 4; 20 deixa alguma folga de CPU para os ciclos de inferência.
+    "capture_fps": 20,
     "camera_controls": {
         "Brightness": 0.0,
         "Contrast": 1.0,

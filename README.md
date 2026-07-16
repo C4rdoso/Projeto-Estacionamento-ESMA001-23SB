@@ -41,8 +41,9 @@ o `ultralytics` baixa automaticamente os pesos do YOLOv8n (`models/yolov8n.pt`).
 
 Na página é possível:
 
-- Ver o vídeo da câmera **ao vivo** (~10 fps, `config.CAPTURE_FPS`), com as
-  detecções de veículos e vagas anotadas sobrepostas.
+- Ver o vídeo da câmera **ao vivo** em 1280x720 (~20 fps, medido ~26 fps de
+  captura+encode puro no Pi 4), com as detecções de veículos e vagas anotadas
+  sobrepostas.
 - Criar uma nova vaga (polígono): clique em "Nova vaga", clique na imagem para
   marcar os pontos do polígono e clique em "Concluir vaga".
 - Editar ou remover vagas existentes na tabela abaixo do vídeo.
@@ -59,8 +60,9 @@ configurações" na página (ou `POST /api/settings/reload`):
 
 ```json
 {
-  "jpeg_quality": 80,
+  "jpeg_quality": 90,
   "confidence_threshold": 0.4,
+  "capture_fps": 20,
   "camera_controls": {
     "Brightness": 0.0,
     "Contrast": 1.0,
@@ -73,6 +75,11 @@ configurações" na página (ou `POST /api/settings/reload`):
 - `jpeg_quality`: qualidade do JPEG enviado no stream (0-100).
 - `confidence_threshold`: limiar de confiança do YOLO — detecções abaixo
   desse valor são descartadas.
+- `capture_fps`: taxa de captura/anotação/envio do vídeo ao vivo. Independente
+  do intervalo de inferência — pode subir bastante sem afetar o YOLO (medido
+  até ~26 fps de captura+encode puro em 1280x720 no Pi 4; 20 deixa folga de
+  CPU para os ciclos de inferência, que ainda assim causam uma breve pausa no
+  vídeo quando disparam).
 - `camera_controls`: controles de imagem do picamera2, aplicados via
   `set_controls` sem reiniciar a câmera.
 
