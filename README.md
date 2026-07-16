@@ -30,6 +30,12 @@ source venv/bin/activate
 uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
 
+Ou usando o script pronto (ativa o venv e sobe o servidor na porta informada):
+
+```bash
+./start.sh 8000
+```
+
 Acesse `http://<ip-da-raspberry>:8000/` no navegador. Na primeira execução,
 o `ultralytics` baixa automaticamente os pesos do YOLOv8n (`models/yolov8n.pt`).
 
@@ -39,3 +45,40 @@ Na página é possível:
 - Criar uma nova vaga (polígono): clique em "Nova vaga", clique na imagem para
   marcar os pontos do polígono e clique em "Concluir vaga".
 - Editar ou remover vagas existentes na tabela abaixo do vídeo.
+- Definir o intervalo entre inferências (padrão 5s) e acompanhar a contagem
+  regressiva até o próximo ciclo.
+- Recarregar, sem reiniciar o servidor, os parâmetros de `data/settings.json`.
+
+## Configurações de câmera/inferência (`data/settings.json`)
+
+Gerado automaticamente com valores padrão na primeira execução. Pode ser
+editado manualmente e recarregado em tempo real pelo botão "Recarregar
+configurações" na página (ou `POST /api/settings/reload`):
+
+```json
+{
+  "jpeg_quality": 80,
+  "confidence_threshold": 0.4,
+  "camera_controls": {
+    "Brightness": 0.0,
+    "Contrast": 1.0,
+    "Saturation": 1.0,
+    "Sharpness": 1.0
+  }
+}
+```
+
+- `jpeg_quality`: qualidade do JPEG enviado no stream (0-100).
+- `confidence_threshold`: limiar de confiança do YOLO — detecções abaixo
+  desse valor são descartadas.
+- `camera_controls`: controles de imagem do picamera2, aplicados via
+  `set_controls` sem reiniciar a câmera.
+
+## API
+
+- `GET /api/spots` / `POST /api/spots` / `PUT /api/spots/{id}` / `DELETE /api/spots/{id}`
+- `GET /api/status` — intervalo atual, segundos restantes até a próxima
+  inferência e os settings em vigor.
+- `POST /api/inference_interval` — `{"seconds": 5}`, altera o intervalo entre
+  inferências em tempo real.
+- `POST /api/settings/reload` — relê `data/settings.json` e aplica na hora.

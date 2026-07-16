@@ -13,6 +13,7 @@ models/*.onnx
 
 # Dados de execução
 data/spots.json
+data/settings.json
 
 # Notas privadas do Claude
 CLAUDE.md

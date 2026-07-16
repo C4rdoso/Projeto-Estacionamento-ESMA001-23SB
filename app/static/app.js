@@ -10,10 +10,17 @@ const btnFinish = document.getElementById("btn-finish");
 const btnCancel = document.getElementById("btn-cancel");
 const drawHint = document.getElementById("draw-hint");
 const spotTbody = document.getElementById("spot-tbody");
+const countdownEl = document.getElementById("countdown");
+const intervalInput = document.getElementById("interval-input");
+const btnApplyInterval = document.getElementById("btn-apply-interval");
+const btnReloadSettings = document.getElementById("btn-reload-settings");
+const settingsHint = document.getElementById("settings-hint");
+const settingsView = document.getElementById("settings-view");
 
 let drawing = false;
 let editingId = null;
 let currentPoints = [];
+let intervalInputTouched = false;
 
 async function init() {
   const cfg = await (await fetch("/api/config")).json();
@@ -24,6 +31,59 @@ async function init() {
 
   refreshSpots();
   setInterval(refreshSpots, 1000);
+
+  refreshStatus();
+  setInterval(refreshStatus, 500);
+}
+
+intervalInput.addEventListener("input", () => {
+  intervalInputTouched = true;
+});
+
+btnApplyInterval.addEventListener("click", async () => {
+  const seconds = parseFloat(intervalInput.value);
+  if (!seconds || seconds <= 0) {
+    alert("Informe um intervalo válido (em segundos).");
+    return;
+  }
+  await fetch("/api/inference_interval", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ seconds }),
+  });
+  intervalInputTouched = false;
+});
+
+btnReloadSettings.addEventListener("click", async () => {
+  const settings = await (
+    await fetch("/api/settings/reload", { method: "POST" })
+  ).json();
+  settingsHint.textContent = "Configurações recarregadas.";
+  renderSettings(settings);
+  setTimeout(() => (settingsHint.textContent = ""), 3000);
+});
+
+function renderSettings(settings) {
+  settingsView.innerHTML = "";
+  const entries = [
+    ["Qualidade JPEG", settings.jpeg_quality],
+    ["Limiar de confiança", settings.confidence_threshold],
+    ["Controles de câmera", JSON.stringify(settings.camera_controls)],
+  ];
+  entries.forEach(([label, value]) => {
+    const li = document.createElement("li");
+    li.textContent = `${label}: ${value}`;
+    settingsView.appendChild(li);
+  });
+}
+
+async function refreshStatus() {
+  const status = await (await fetch("/api/status")).json();
+  countdownEl.textContent = status.seconds_remaining.toFixed(1);
+  if (!intervalInputTouched) {
+    intervalInput.value = status.interval;
+  }
+  renderSettings(status);
 }
 
 function setDrawing(isDrawing) {

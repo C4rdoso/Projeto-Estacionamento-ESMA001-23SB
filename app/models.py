@@ -12,3 +12,7 @@ class SpotIn(BaseModel):
 class Spot(SpotIn):
     id: str
     occupied: bool = False
+
+
+class IntervalIn(BaseModel):
+    seconds: float = Field(gt=0)

@@ -12,6 +12,19 @@
   <canvas id="overlay" style="position: absolute; top: 0; left: 0;"></canvas>
 </div>
 
+<p>Próxima inferência em: <span id="countdown">-</span>s</p>
+
+<p>
+  <label>Intervalo de inferência (s): <input id="interval-input" type="number" min="0.5" step="0.5" value="5"></label>
+  <button id="btn-apply-interval">Aplicar intervalo</button>
+</p>
+
+<p>
+  <button id="btn-reload-settings">Recarregar configurações (data/settings.json)</button>
+  <span id="settings-hint"></span>
+</p>
+<ul id="settings-view"></ul>
+
 <p>
   <button id="btn-new">Nova vaga</button>
   <button id="btn-finish" disabled>Concluir vaga</button>

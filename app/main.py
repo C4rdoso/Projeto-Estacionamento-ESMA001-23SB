@@ -7,18 +7,20 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .models import Spot, SpotIn
+from .models import IntervalIn, Spot, SpotIn
+from .settings import SettingsStore
 from .spots import SpotStore
 from .worker import DetectionWorker
 
 spot_store = SpotStore()
+settings_store = SettingsStore()
 worker: DetectionWorker | None = None
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global worker
-    worker = DetectionWorker(spot_store)
+    worker = DetectionWorker(spot_store, settings_store)
     worker.start()
     yield
     worker.stop()
@@ -66,6 +68,35 @@ async def delete_spot(spot_id: str):
     if not spot_store.delete(spot_id):
         raise HTTPException(status_code=404, detail="Vaga não encontrada")
     return {"deleted": spot_id}
+
+
+@app.get("/api/status")
+async def get_status():
+    """Estado da inferência (intervalo, contagem regressiva) e settings atuais."""
+    settings = settings_store.get()
+    return {
+        "interval": worker.get_interval() if worker else config.INFERENCE_INTERVAL_SECONDS,
+        "seconds_remaining": worker.seconds_remaining() if worker else 0.0,
+        "confidence_threshold": settings["confidence_threshold"],
+        "jpeg_quality": settings["jpeg_quality"],
+        "camera_controls": settings["camera_controls"],
+    }
+
+
+@app.post("/api/inference_interval")
+async def set_inference_interval(interval_in: IntervalIn):
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Worker ainda não iniciado")
+    worker.set_interval(interval_in.seconds)
+    return {"interval": worker.get_interval()}
+
+
+@app.post("/api/settings/reload")
+async def reload_settings():
+    """Relê data/settings.json do disco e aplica na câmera/detector imediatamente."""
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Worker ainda não iniciado")
+    return worker.reload_settings()
 
 
 def _mjpeg_generator():

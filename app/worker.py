@@ -1,8 +1,9 @@
-"""Thread de captura contínua: câmera -> YOLO -> anotação -> JPEG compartilhado.
+"""Thread de captura+inferência periódica: câmera -> YOLO -> anotação -> JPEG.
 
-Roda em uma única thread para que múltiplos clientes HTTP conectados ao
-/video_feed compartilhem o mesmo frame anotado, em vez de disparar uma
-inferência YOLO por cliente.
+A inferência roda a um intervalo configurável (padrão 5s, ajustável em tempo
+de execução pela tela). Entre um ciclo e outro, o /video_feed reenvia o
+último JPEG já anotado — a imagem só muda de fato quando um novo ciclo
+termina.
 """
 import threading
 import time
@@ -13,6 +14,7 @@ import numpy as np
 from . import config
 from .camera import Camera
 from .detector import VehicleDetector
+from .settings import SettingsStore
 from .spots import SpotStore, point_in_polygon
 
 OCCUPIED_COLOR = (0, 0, 255)  # vermelho (BGR)
@@ -21,14 +23,20 @@ BOX_COLOR = (0, 255, 255)  # amarelo (BGR)
 
 
 class DetectionWorker:
-    def __init__(self, spot_store: SpotStore):
+    def __init__(self, spot_store: SpotStore, settings_store: SettingsStore):
         self._spot_store = spot_store
+        self._settings_store = settings_store
         self._camera = Camera()
         self._detector = VehicleDetector()
+
         self._lock = threading.Lock()
         self._latest_jpeg = None
         self._latest_statuses = {}
+        self._interval = config.INFERENCE_INTERVAL_SECONDS
+        self._last_inference_ts = time.time()
         self._stop = False
+
+        self._apply_settings(self._settings_store.get())
         self._thread = threading.Thread(target=self._run, daemon=True)
 
     def start(self):
@@ -39,26 +47,59 @@ class DetectionWorker:
         self._thread.join(timeout=2)
         self._camera.close()
 
+    # --- intervalo de inferência (parametrizado pela tela) ---
+
+    def set_interval(self, seconds: float):
+        with self._lock:
+            self._interval = max(config.INFERENCE_INTERVAL_MIN_SECONDS, float(seconds))
+
+    def get_interval(self) -> float:
+        with self._lock:
+            return self._interval
+
+    def seconds_remaining(self) -> float:
+        with self._lock:
+            interval = self._interval
+            last = self._last_inference_ts
+        return max(0.0, interval - (time.time() - last))
+
+    # --- configurações de câmera/inferência recarregáveis via JSON ---
+
+    def reload_settings(self) -> dict:
+        settings = self._settings_store.reload()
+        self._apply_settings(settings)
+        return settings
+
+    def _apply_settings(self, settings: dict):
+        self._detector.confidence = settings["confidence_threshold"]
+        self._jpeg_quality = settings["jpeg_quality"]
+        self._camera.apply_controls(settings.get("camera_controls", {}))
+
+    # --- loop principal ---
+
     def _run(self):
-        min_interval = 1.0 / config.INFERENCE_FPS_LIMIT
         while not self._stop:
-            start = time.time()
             frame = self._camera.capture_frame()
             boxes = self._detector.detect(frame)
             spots = self._spot_store.list()
             annotated, statuses = self._annotate(frame, boxes, spots)
 
             ok, jpeg = cv2.imencode(
-                ".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, config.JPEG_QUALITY]
+                ".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, self._jpeg_quality]
             )
             if ok:
                 with self._lock:
                     self._latest_jpeg = jpeg.tobytes()
                     self._latest_statuses = statuses
+                    self._last_inference_ts = time.time()
 
-            elapsed = time.time() - start
-            if elapsed < min_interval:
-                time.sleep(min_interval - elapsed)
+            # Aguarda o próximo ciclo em pequenos passos, para responder logo
+            # a mudanças de intervalo ou a um stop() pedido nesse meio tempo.
+            while not self._stop:
+                remaining = self.seconds_remaining()
+                if remaining <= 0:
+                    break
+                time.sleep(min(remaining, 0.2))
 
     def _annotate(self, frame: np.ndarray, boxes, spots):
         annotated = frame.copy()

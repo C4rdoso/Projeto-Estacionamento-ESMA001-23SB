@@ -20,6 +20,12 @@ class Camera:
         """Retorna um frame BGR (numpy array) pronto para uso com OpenCV/YOLO."""
         return self._picam2.capture_array("main")
 
+    def apply_controls(self, controls: dict):
+        """Aplica controles de imagem (Brightness, Contrast, Saturation, ...)
+        em tempo real, sem precisar reconfigurar/reiniciar o stream."""
+        if controls:
+            self._picam2.set_controls(controls)
+
     def close(self):
         self._picam2.stop()
         self._picam2.close()

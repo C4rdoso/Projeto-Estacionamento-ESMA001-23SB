@@ -8,7 +8,7 @@ class VehicleDetector:
     def __init__(
         self,
         model_path=config.MODEL_PATH,
-        confidence: float = config.CONFIDENCE_THRESHOLD,
+        confidence: float = 0.4,
         class_ids=config.VEHICLE_CLASS_IDS,
     ):
         config.MODELS_DIR.mkdir(parents=True, exist_ok=True)
