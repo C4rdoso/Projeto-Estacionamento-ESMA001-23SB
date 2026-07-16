@@ -117,6 +117,16 @@ class DetectionWorker:
             cv2.rectangle(
                 annotated, (int(x1), int(y1)), (int(x2), int(y2)), BOX_COLOR, 2
             )
+            score_origin = (int(x1), max(int(y1) - 4, 10))
+            cv2.putText(
+                annotated,
+                f"{conf:.2f}",
+                score_origin,
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.4,
+                BOX_COLOR,
+                1,
+            )
             cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
             for spot in spots:
                 if point_in_polygon(cx, cy, spot["points"]):
