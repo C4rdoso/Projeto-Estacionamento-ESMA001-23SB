@@ -1,9 +1,10 @@
-"""Thread de captura+inferência periódica: câmera -> YOLO -> anotação -> JPEG.
+"""Thread de captura contínua + inferência periódica.
 
-A inferência roda a um intervalo configurável (padrão 5s, ajustável em tempo
-de execução pela tela). Entre um ciclo e outro, o /video_feed reenvia o
-último JPEG já anotado — a imagem só muda de fato quando um novo ciclo
-termina.
+A câmera é capturada e re-anotada em tempo real, a uma taxa alta
+(config.CAPTURE_FPS), para que o vídeo no /video_feed pareça ao vivo. A
+inferência do YOLO (cara, computacionalmente) roda só a cada X segundos
+(intervalo configurável pela tela) — entre um ciclo e outro, os frames ao
+vivo continuam sendo anotados com o resultado da última inferência.
 """
 import threading
 import time
@@ -32,8 +33,9 @@ class DetectionWorker:
         self._lock = threading.Lock()
         self._latest_jpeg = None
         self._latest_statuses = {}
+        self._last_boxes = []
         self._interval = config.INFERENCE_INTERVAL_SECONDS
-        self._last_inference_ts = time.time()
+        self._last_inference_ts = 0.0  # força a 1ª inferência já no primeiro frame
         self._stop = False
 
         self._apply_settings(self._settings_store.get())
@@ -75,14 +77,21 @@ class DetectionWorker:
         self._jpeg_quality = settings["jpeg_quality"]
         self._camera.apply_controls(settings.get("camera_controls", {}))
 
-    # --- loop principal ---
+    # --- loop principal: captura ao vivo, inferência periódica ---
 
     def _run(self):
+        min_frame_interval = 1.0 / config.CAPTURE_FPS
         while not self._stop:
+            loop_start = time.time()
             frame = self._camera.capture_frame()
-            boxes = self._detector.detect(frame)
+
+            if self.seconds_remaining() <= 0:
+                self._last_boxes = self._detector.detect(frame)
+                with self._lock:
+                    self._last_inference_ts = time.time()
+
             spots = self._spot_store.list()
-            annotated, statuses = self._annotate(frame, boxes, spots)
+            annotated, statuses = self._annotate(frame, self._last_boxes, spots)
 
             ok, jpeg = cv2.imencode(
                 ".jpg", annotated, [cv2.IMWRITE_JPEG_QUALITY, self._jpeg_quality]
@@ -91,15 +100,10 @@ class DetectionWorker:
                 with self._lock:
                     self._latest_jpeg = jpeg.tobytes()
                     self._latest_statuses = statuses
-                    self._last_inference_ts = time.time()
 
-            # Aguarda o próximo ciclo em pequenos passos, para responder logo
-            # a mudanças de intervalo ou a um stop() pedido nesse meio tempo.
-            while not self._stop:
-                remaining = self.seconds_remaining()
-                if remaining <= 0:
-                    break
-                time.sleep(min(remaining, 0.2))
+            elapsed = time.time() - loop_start
+            if elapsed < min_frame_interval:
+                time.sleep(min_frame_interval - elapsed)
 
     def _annotate(self, frame: np.ndarray, boxes, spots):
         annotated = frame.copy()

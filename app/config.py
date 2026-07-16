@@ -17,11 +17,12 @@ FRAME_HEIGHT = 480
 VEHICLE_CLASS_IDS = [2, 3, 5, 7]  # car, motorcycle, bus, truck
 
 # Intervalo padrão entre inferências (segundos). Pode ser alterado em tempo
-# de execução pela tela (POST /api/inference_interval).
+# de execução pela tela (POST /api/inference_interval). A captura de vídeo
+# continua em tempo real (CAPTURE_FPS) independente desse intervalo — só a
+# inferência do YOLO roda a cada ciclo.
 INFERENCE_INTERVAL_SECONDS = 5.0
 INFERENCE_INTERVAL_MIN_SECONDS = 0.5
 
-# Taxa de envio de frames no stream MJPEG para o navegador (a imagem só muda
-# de fato a cada ciclo de inferência, isto apenas controla o reenvio do
-# último JPEG já pronto).
-STREAM_FPS = 5
+# Taxa de captura/anotação/envio de frames de vídeo (ao vivo). Limitado pela
+# CPU do Pi 4 para captura + encode JPEG (bem mais barato que a inferência).
+CAPTURE_FPS = 10

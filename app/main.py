@@ -101,7 +101,7 @@ async def reload_settings():
 
 def _mjpeg_generator():
     boundary = b"frame"
-    min_interval = 1.0 / config.STREAM_FPS
+    min_interval = 1.0 / config.CAPTURE_FPS
     while True:
         start = time.time()
         jpeg = worker.latest_jpeg() if worker else None

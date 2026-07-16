@@ -41,12 +41,14 @@ o `ultralytics` baixa automaticamente os pesos do YOLOv8n (`models/yolov8n.pt`).
 
 Na página é possível:
 
-- Ver o vídeo da câmera com as detecções de veículos e vagas anotadas.
+- Ver o vídeo da câmera **ao vivo** (~10 fps, `config.CAPTURE_FPS`), com as
+  detecções de veículos e vagas anotadas sobrepostas.
 - Criar uma nova vaga (polígono): clique em "Nova vaga", clique na imagem para
   marcar os pontos do polígono e clique em "Concluir vaga".
 - Editar ou remover vagas existentes na tabela abaixo do vídeo.
-- Definir o intervalo entre inferências (padrão 5s) e acompanhar a contagem
-  regressiva até o próximo ciclo.
+- Definir o intervalo entre inferências do YOLO (padrão 5s) e acompanhar a
+  contagem regressiva até o próximo ciclo — só a inferência é periódica, o
+  vídeo continua ao vivo o tempo todo.
 - Recarregar, sem reiniciar o servidor, os parâmetros de `data/settings.json`.
 
 ## Configurações de câmera/inferência (`data/settings.json`)
