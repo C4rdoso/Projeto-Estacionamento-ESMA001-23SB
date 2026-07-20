@@ -17,6 +17,7 @@ data/settings.json
 
 # Notas privadas do Claude
 CLAUDE.md
+.claude/
 
 # Editor / SO
 .vscode/
