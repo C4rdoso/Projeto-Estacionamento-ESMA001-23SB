@@ -48,6 +48,7 @@ class SpotStore:
             return [dict(spot) for spot in self._spots]
 
     def create(self, name: str, points: List[Tuple[float, float]]) -> dict:
+        print(points)
         spot = {"id": uuid.uuid4().hex[:8], "name": name, "points": points}
         with self._lock:
             self._spots.append(spot)

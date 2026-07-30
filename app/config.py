@@ -10,13 +10,13 @@ SETTINGS_FILE = DATA_DIR / "settings.json"
 MODELS_DIR = BASE_DIR / "models"
 MODEL_PATH = MODELS_DIR / "yolov8n.pt"
 
-# 1280x720: medido ~26 fps de captura+encode no Pi 4 (bem acima do
+# 800x600: medido ~26 fps de captura+encode no Pi 4 (bem acima do
 # capture_fps configurado por padrão em settings.py), com boa nitidez.
-FRAME_WIDTH = 1280
-FRAME_HEIGHT = 720
+FRAME_WIDTH = 800
+FRAME_HEIGHT = 800
 
 # IDs das classes COCO usadas pelo YOLOv8 para veículos.
-VEHICLE_CLASS_IDS = [2, 3, 5, 7]  # car, motorcycle, bus, truck
+VEHICLE_CLASS_IDS = [0, 2, 3, 5, 7]  # car, motorcycle, bus, truck
 
 # Intervalo padrão entre inferências (segundos). Pode ser alterado em tempo
 # de execução pela tela (POST /api/inference_interval). A captura de vídeo

@@ -1,0 +1,794 @@
+/* ==========================================================================
+   Estacione Fácil UFABC - Global Stylesheet
+   Design System based on UFABC Identity & Custom Wireframe Mockup
+   ========================================================================== */
+
+:root {
+  /* Colors */
+  --ufabc-green: #006837;
+  --ufabc-green-dark: #004d28;
+  --ufabc-yellow: #FFCC00;
+  --ufabc-yellow-hover: #e6b800;
+  
+  --bg-main: #f0f4f2;
+  --bg-card: #ffffff;
+  --bg-viewport: #d9dedb;
+  --text-dark: #1a1a1a;
+  --text-muted: #555555;
+  
+  --color-free: #10B981;
+  --color-free-bg: #E6F4EA;
+  --color-occupied: #EF4444;
+  --color-occupied-bg: #FCE8E6;
+  
+  --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
+  
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  
+  --font-heading: 'Montserrat', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+/* Reset & Base */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--bg-main);
+  color: var(--text-dark);
+  line-height: 1.5;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 20px;
+}
+
+/* Main Container */
+.app-container {
+  width: 100%;
+  max-width: 1100px;
+  background-color: #ffffff;
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 1. Header Banner */
+.main-header {
+  background-color: var(--ufabc-green);
+  padding: 18px 20px;
+  text-align: center;
+}
+
+.header-title {
+  font-family: var(--font-heading);
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--ufabc-yellow);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.3);
+}
+
+/* Dashboard Grid Layout */
+.dashboard-content {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 24px;
+  padding: 24px 30px;
+}
+
+/* Generic Card */
+.card {
+  background: #ffffff;
+}
+
+/* 2. Camera Section */
+.camera-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.camera-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.camera-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.camera-title-wrap h2 {
+  font-family: var(--font-heading);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #000;
+}
+
+.icon-camera {
+  color: var(--ufabc-green);
+  width: 24px;
+  height: 24px;
+}
+
+.live-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #FEE2E2;
+  color: #DC2626;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 20px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  background-color: #DC2626;
+  border-radius: 50%;
+  animation: pulse-dot 2s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.7; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.camera-select {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #ccc;
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+  background-color: #f9f9f9;
+  cursor: pointer;
+}
+
+/* Simulated Camera Viewport */
+.camera-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background-color: var(--bg-viewport);
+  border: 2px solid #cfd4d1;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: inset 0 0 15px rgba(0,0,0,0.1);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* Live video feed + interactive drawing overlay */
+#video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  z-index: 1;
+}
+
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+}
+
+#overlay.drawing {
+  cursor: crosshair;
+}
+
+/* Vaga drawing controls, below the camera viewport */
+.vaga-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.draw-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Vagas list (registered spots), below the stats panel */
+.spots-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 2px solid #eee;
+  padding-top: 12px;
+}
+
+.spots-list-wrap h3 {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  color: var(--ufabc-green);
+}
+
+.spots-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.spot-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #f9fbf9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+  transition: box-shadow 0.2s ease;
+}
+
+.spot-list-item.searched {
+  animation: highlight-spot 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes highlight-spot {
+  from { box-shadow: 0 0 0px var(--ufabc-yellow); }
+  to { box-shadow: 0 0 6px 1px var(--ufabc-yellow); }
+}
+
+.spot-list-name {
+  font-weight: 700;
+  flex: 1;
+}
+
+.spot-list-status {
+  font-weight: 700;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+}
+
+.spot-list-status.free {
+  background: var(--color-free-bg);
+  color: #065F46;
+}
+
+.spot-list-status.occupied {
+  background: var(--color-occupied-bg);
+  color: #991B1B;
+}
+
+.spot-list-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.spot-list-actions button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text-muted);
+  padding: 2px;
+}
+
+.spot-list-actions button:hover {
+  color: var(--text-dark);
+}
+
+.camera-watermark {
+  position: absolute;
+  bottom: 8px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #444;
+  background: rgba(255, 255, 255, 0.75);
+  padding: 3px 8px;
+  border-radius: 4px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.camera-legend {
+  display: flex;
+  gap: 16px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.legend-color.free {
+  background-color: var(--color-free);
+}
+
+.legend-color.occupied {
+  background-color: var(--color-occupied);
+}
+
+.icon-tiny {
+  width: 14px;
+  height: 14px;
+}
+
+/* 3. Statistics Section */
+.stats-section {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stats-title {
+  font-family: var(--font-heading);
+  font-size: 1.2rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ufabc-green);
+  border-bottom: 2px solid #eee;
+  padding-bottom: 8px;
+}
+
+.stats-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stat-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.stat-label {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #000;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Matching Wireframe Gray Boxes */
+.stat-value-box {
+  background-color: #D9D9D9;
+  min-width: 90px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 1.2rem;
+  color: #222222;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+  transition: all 0.3s ease;
+}
+
+.stat-value-box.free-box {
+  background-color: #D1FAE5;
+  color: #065F46;
+}
+
+.stat-value-box.occupied-box {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}
+
+.stat-value-box.percent-box {
+  background-color: #FEF3C7;
+  color: #92400E;
+}
+
+.stat-card-wide {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  background: #f9fbf9;
+  padding: 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid #e2e8f0;
+}
+
+.stat-label-wrap {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.progress-container {
+  width: 100%;
+  height: 12px;
+  background-color: #E2E8F0;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.progress-bar {
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-free), var(--ufabc-yellow), var(--color-occupied));
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+
+.text-success { color: var(--color-free); }
+.text-danger { color: var(--color-occupied); }
+
+/* 4. Team Credits & Brand Section */
+.info-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 20px 30px;
+}
+
+.team-credits h3 {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: #000;
+  margin-bottom: 4px;
+}
+
+.team-credits ul {
+  list-style: none;
+}
+
+.team-credits li {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: #1a1a1a;
+  line-height: 1.35;
+}
+
+.ufabc-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* UFABC Brand Image Styling */
+.ufabc-logo-img {
+  height: 42px;
+  width: auto;
+  object-fit: contain;
+}
+
+.ufabc-text {
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ufabc-green);
+}
+
+/* 5. Signature Yellow Divider */
+.yellow-divider {
+  height: 16px;
+  background-color: var(--ufabc-yellow);
+  width: 100%;
+}
+
+/* 6. Bottom Toolbar / Icons Section */
+.bottom-toolbar {
+  padding: 16px 30px;
+  background-color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.toolbar-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #777;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.toolbar-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-primary {
+  background-color: #1a1a1a;
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background-color: #333333;
+}
+
+.btn-secondary {
+  background-color: #e2e8f0;
+  color: #334155;
+}
+
+.btn-secondary:hover {
+  background-color: #cbd5e1;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background-color: inherit;
+}
+
+/* Search Box */
+.search-group {
+  flex: 1;
+  max-width: 320px;
+}
+
+.search-box {
+  position: relative;
+  width: 100%;
+}
+
+.search-box input {
+  width: 100%;
+  padding: 8px 36px 8px 12px;
+  border: 1px solid #ccc;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.search-box input:focus {
+  border-color: var(--ufabc-green);
+  box-shadow: 0 0 0 3px rgba(0, 104, 55, 0.15);
+}
+
+.search-icon {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  color: #777;
+  pointer-events: none;
+}
+
+/* Icons Badges matching Wireframe */
+.icon-indicators {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.icon-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 0.9rem;
+  border: none;
+  cursor: pointer;
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+.icon-badge:hover {
+  transform: scale(1.1);
+}
+
+.help-badge {
+  background-color: #8B5CF6;
+  color: white;
+}
+
+.status-ok-badge {
+  background-color: #A7F3D0;
+  color: #065F46;
+}
+
+.status-ok-badge.status-badge-offline {
+  background-color: #E5E7EB;
+  color: #6B7280;
+}
+
+.status-alert-badge {
+  background-color: #E5E7EB;
+  color: #9CA3AF;
+}
+
+.status-alert-badge.status-alert-badge-active {
+  background-color: #FEE2E2;
+  color: #991B1B;
+}
+
+.back-badge {
+  background-color: #F3F4F6;
+  color: #8B5CF6;
+}
+
+/* Modal Styling */
+.modal {
+  border: none;
+  border-radius: var(--radius-md);
+  padding: 0;
+  max-width: 500px;
+  width: 90%;
+  box-shadow: var(--shadow-lg);
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.modal::backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(2px);
+}
+
+.modal-content {
+  background-color: #fff;
+  padding: 24px;
+  border-radius: var(--radius-md);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+  padding-bottom: 12px;
+  margin-bottom: 16px;
+}
+
+.modal-header h3 {
+  font-family: var(--font-heading);
+  color: var(--ufabc-green);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.close-btn {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: #777;
+}
+
+.modal-body ul {
+  padding-left: 20px;
+  margin-top: 8px;
+}
+
+.modal-body li {
+  margin-bottom: 6px;
+}
+
+.modal-body p {
+  margin-bottom: 12px;
+}
+
+.modal-body label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-body input[type="number"] {
+  width: 80px;
+  padding: 6px 8px;
+  border: 1px solid #ccc;
+  border-radius: var(--radius-sm);
+}
+
+#settings-view {
+  list-style: none;
+  padding-left: 0;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.9rem;
+}
+
+#settings-hint {
+  font-size: 0.8rem;
+  color: var(--color-free);
+  margin-left: 8px;
+}
+
+.modal-footer {
+  margin-top: 20px;
+  text-align: right;
+}
+
+/* Responsive adjustments */
+@media (max-width: 850px) {
+  .dashboard-content {
+    grid-template-columns: 1fr;
+  }
+  
+  .info-section {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .toolbar-content {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .search-group {
+    max-width: 100%;
+  }
+}

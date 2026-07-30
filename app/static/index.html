@@ -1,45 +1,284 @@
-<!doctype html>
-<html>
+<!DOCTYPE html>
+<html lang="pt-BR">
 <head>
-<meta charset="utf-8">
-<title>Estacionamento Automático</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Estacione Fácil UFABC - Monitoramento Inteligente de Vagas em Tempo Real">
+  <title>Estacione Fácil UFABC</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-<h1>Estacionamento Automático</h1>
 
-<div id="video-wrap" style="position: relative;">
-  <img id="video" src="/video_feed" alt="Câmera">
-  <canvas id="overlay" style="position: absolute; top: 0; left: 0;"></canvas>
-</div>
+  <div class="app-container">
+    <!-- Top Header Banner -->
+    <header class="main-header">
+      <h1 class="header-title">ESTACIONE FÁCIL UFABC</h1>
+    </header>
 
-<p>Próxima inferência em: <span id="countdown">-</span>s</p>
+    <!-- Main Dashboard Grid -->
+    <main class="dashboard-content">
 
-<p>
-  <label>Intervalo de inferência (s): <input id="interval-input" type="number" min="0.5" step="0.5" value="5"></label>
-  <button id="btn-apply-interval">Aplicar intervalo</button>
-</p>
+      <!-- Left Column: Camera Feed Section -->
+      <section class="camera-section card">
+        <div class="camera-header">
+          <div class="camera-title-wrap">
+            <i data-lucide="video" class="icon-camera"></i>
+            <h2>Câmera 01</h2>
+            <span class="live-badge" id="liveBadge">
+              <span class="live-dot"></span> AO VIVO
+            </span>
+          </div>
 
-<p>
-  <button id="btn-reload-settings">Recarregar configurações (data/settings.json)</button>
-  <span id="settings-hint"></span>
-</p>
-<ul id="settings-view"></ul>
+          <div class="camera-controls-mini">
+            <select id="cameraSelect" class="camera-select" aria-label="Selecionar Câmera">
+              <option value="1" selected>Bloco A - Térreo (Câmera 01)</option>
+            </select>
+          </div>
+        </div>
 
-<p>
-  <button id="btn-new">Nova vaga</button>
-  <button id="btn-finish" disabled>Concluir vaga</button>
-  <button id="btn-cancel" disabled>Cancelar</button>
-  <span id="draw-hint"></span>
-</p>
+        <!-- Real Camera Viewport: live MJPEG feed + interactive polygon overlay -->
+        <div class="camera-viewport" id="cameraViewport">
+          <img id="video" src="/video_feed" alt="Câmera ao vivo">
+          <canvas id="overlay"></canvas>
 
-<h2>Vagas cadastradas</h2>
-<table id="spot-table" border="1" cellpadding="4">
-  <thead>
-    <tr><th>Nome</th><th>Status</th><th>Ações</th></tr>
-  </thead>
-  <tbody id="spot-tbody"></tbody>
-</table>
+          <div class="camera-watermark">
+            <span id="cameraResolution">UFABC CAM-01</span>
+            <span id="cameraTimestamp">--/--/---- --:--:--</span>
+          </div>
+        </div>
 
-<script src="/static/app.js"></script>
+        <!-- Vaga drawing controls -->
+        <div class="vaga-controls">
+          <button class="btn btn-secondary" id="btnNewSpot">
+            <i data-lucide="plus-square"></i> Nova vaga
+          </button>
+          <button class="btn btn-primary" id="btnFinishSpot" disabled>
+            <i data-lucide="check"></i> Concluir vaga
+          </button>
+          <button class="btn btn-secondary" id="btnCancelSpot" disabled>
+            <i data-lucide="x"></i> Cancelar
+          </button>
+          <span class="draw-hint" id="drawHint"></span>
+        </div>
+
+        <div class="camera-legend">
+          <div class="legend-item">
+            <span class="legend-color free"></span> Vaga Livre
+          </div>
+          <div class="legend-item">
+            <span class="legend-color occupied"></span> Vaga Ocupada
+          </div>
+          <div class="legend-item">
+            <i data-lucide="mouse-pointer" class="icon-tiny"></i> Clique em "Nova vaga" e depois na imagem para desenhar o polígono
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Parking Statistics Panel -->
+      <section class="stats-section card">
+        <h2 class="stats-title">
+          <i data-lucide="bar-chart-3"></i> Monitoramento de Vagas
+        </h2>
+
+        <div class="stats-list">
+
+          <div class="stat-card">
+            <div class="stat-label">
+              <i data-lucide="layout-grid"></i>
+              Total de vagas:
+            </div>
+            <div class="stat-value-box total-box" id="totalVagasBox">
+              <span id="statTotalVagas">0</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">
+              <i data-lucide="check-circle-2" class="text-success"></i>
+              Vagas livres:
+            </div>
+            <div class="stat-value-box free-box" id="vagasLivresBox">
+              <span id="statVagasLivres">0</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-label">
+              <i data-lucide="x-circle" class="text-danger"></i>
+              Vagas ocupadas:
+            </div>
+            <div class="stat-value-box occupied-box" id="vagasOcupadasBox">
+              <span id="statVagasOcupadas">0</span>
+            </div>
+          </div>
+
+          <div class="stat-card stat-card-wide">
+            <div class="stat-label-wrap">
+              <div class="stat-label">
+                <i data-lucide="pie-chart"></i>
+                Porcentagem ocupada:
+              </div>
+              <div class="stat-value-box percent-box" id="percentBox">
+                <span id="statPercentOcupada">0%</span>
+              </div>
+            </div>
+
+            <div class="progress-container">
+              <div class="progress-bar" id="occupancyProgressBar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+        </div>
+
+        <div class="spots-list-wrap">
+          <h3>Vagas cadastradas</h3>
+          <ul id="spotsList" class="spots-list"></ul>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Team Credits & UFABC Logo Section -->
+    <section class="info-section">
+      <div class="team-credits">
+        <h3>Grupo 5:</h3>
+        <ul>
+          <li>Gabriel Cardoso</li>
+          <li>Marianna Cecyn</li>
+          <li>Matheus Cruz</li>
+          <li>Yves Monteiro</li>
+        </ul>
+      </div>
+
+      <div class="ufabc-brand">
+        <img src="/static/logoufabc.png" alt="Logo UFABC" class="ufabc-logo-img">
+      </div>
+    </section>
+
+    <!-- Signature Yellow Divider Bar -->
+    <div class="yellow-divider"></div>
+
+    <!-- Bottom Toolbar / Interactive Icons Section -->
+    <footer class="bottom-toolbar card">
+      <div class="toolbar-title">
+        <i data-lucide="sliders"></i> Painel de Controle e Ferramentas
+      </div>
+
+      <div class="toolbar-content">
+
+        <!-- Stream Control Buttons -->
+        <div class="toolbar-group">
+          <button class="btn btn-icon btn-primary" id="toggleStreamBtn" title="Pausar/Retomar vídeo ao vivo">
+            <i data-lucide="pause" id="streamIcon"></i>
+            <span class="btn-text">Pausar</span>
+          </button>
+
+          <button class="btn btn-icon btn-secondary" id="openSettingsBtn" title="Configurações de câmera/inferência">
+            <i data-lucide="settings-2"></i>
+            <span class="btn-text">Configurações</span>
+          </button>
+        </div>
+
+        <!-- Search Input with Search Icon -->
+        <div class="toolbar-group search-group">
+          <div class="search-box">
+            <input type="text" id="spotSearchInput" placeholder="Buscar vaga por nome...">
+            <i data-lucide="search" class="search-icon"></i>
+          </div>
+        </div>
+
+        <!-- Action & Status Indicators Icons from Wireframe -->
+        <div class="toolbar-group icon-indicators">
+          <button class="icon-badge help-badge" id="helpBtn" title="Ajuda & Informações">
+            <i data-lucide="help-circle"></i>
+          </button>
+
+          <div class="icon-badge status-ok-badge" id="statusOkBadge" title="Sistema Operacional">
+            <i data-lucide="check"></i>
+          </div>
+
+          <div class="icon-badge status-alert-badge" id="alertBadge" title="Alguma vaga ocupada">
+            <i data-lucide="x"></i>
+          </div>
+
+          <button class="icon-badge back-badge" id="backTopBtn" title="Voltar ao Topo">
+            <i data-lucide="arrow-left"></i>
+          </button>
+        </div>
+
+      </div>
+    </footer>
+  </div>
+
+  <!-- Modal for Help / Instructions -->
+  <dialog id="helpModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i data-lucide="help-circle"></i> Sobre o Estacione Fácil UFABC</h3>
+        <button id="closeModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>O <strong>Estacione Fácil UFABC</strong> é um sistema inteligente de detecção e monitoramento de vagas de estacionamento em tempo real desenvolvido pelo <strong>Grupo 5</strong>.</p>
+        <br>
+        <h4>Como utilizar:</h4>
+        <ul>
+          <li><strong>Câmera 01:</strong> Exibe o vídeo ao vivo com as vagas desenhadas em verde (livre) ou vermelho (ocupada), atualizadas periodicamente pela detecção de veículos.</li>
+          <li><strong>Nova vaga:</strong> Clique em "Nova vaga", marque os pontos do polígono diretamente na imagem (mínimo 3) e clique em "Concluir vaga".</li>
+          <li><strong>Editar/Remover:</strong> Use os botões na lista "Vagas cadastradas" para editar o polígono ou remover uma vaga.</li>
+          <li><strong>Busca:</strong> Digite o nome da vaga no campo de busca para destacá-la na lista.</li>
+          <li><strong>Pausar/Retomar:</strong> Use o botão no rodapé para pausar ou retomar o vídeo ao vivo.</li>
+          <li><strong>Configurações:</strong> Ajuste o intervalo de inferência e recarregue as configurações de câmera (data/settings.json) sem reiniciar o servidor.</li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button id="closeModalFooterBtn" class="btn btn-primary">Entendido</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal for Inference/Camera Settings -->
+  <dialog id="settingsModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i data-lucide="settings-2"></i> Configurações</h3>
+        <button id="closeSettingsModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          <label>Intervalo de inferência (s):
+            <input id="interval-input" type="number" min="0.5" step="0.5" value="5">
+          </label>
+          <button id="btn-apply-interval" class="btn btn-secondary">Aplicar</button>
+        </p>
+        <p>Próxima inferência em: <span id="countdown">-</span>s</p>
+
+        <p>
+          <button id="btn-reload-settings" class="btn btn-secondary">Recarregar configurações (data/settings.json)</button>
+          <span id="settings-hint"></span>
+        </p>
+        <ul id="settings-view"></ul>
+      </div>
+      <div class="modal-footer">
+        <button id="closeSettingsModalFooterBtn" class="btn btn-primary">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Custom JavaScript -->
+  <script src="/static/script.js"></script>
+  <script>
+    // Initialize Lucide Icons
+    lucide.createIcons();
+  </script>
 </body>
 </html>

@@ -20,7 +20,7 @@ from .spots import SpotStore, point_in_polygon
 
 OCCUPIED_COLOR = (0, 0, 255)  # vermelho (BGR)
 FREE_COLOR = (0, 255, 0)  # verde (BGR)
-BOX_COLOR = (0, 255, 255)  # amarelo (BGR)
+BOX_COLOR = (0, 255, 0)  # amarelo (BGR)
 
 
 class DetectionWorker:
@@ -87,6 +87,7 @@ class DetectionWorker:
         while not self._stop:
             loop_start = time.time()
             frame = self._camera.capture_frame()
+            frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
 
             if self.seconds_remaining() <= 0:
                 self._last_boxes = self._detector.detect(frame)
@@ -115,18 +116,11 @@ class DetectionWorker:
 
         for x1, y1, x2, y2, conf, cls_id in boxes:
             cv2.rectangle(
-                annotated, (int(x1), int(y1)), (int(x2), int(y2)), BOX_COLOR, 2
+                annotated, (int(x1), int(y1)), (int(x2), int(y2)), BOX_COLOR, 1
             )
             score_origin = (int(x1), max(int(y1) - 4, 10))
-            cv2.putText(
-                annotated,
-                f"{conf:.2f}",
-                score_origin,
-                cv2.FONT_HERSHEY_SIMPLEX,
-                0.4,
-                BOX_COLOR,
-                1,
-            )
+            self._draw_text(annotated, f"{conf:.2f}", pos=score_origin, font_scale=1, font_thickness=1, text_color=(255, 255, 255))
+            
             cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
             for spot in spots:
                 if point_in_polygon(cx, cy, spot["points"]):
@@ -152,3 +146,41 @@ class DetectionWorker:
     def latest_statuses(self):
         with self._lock:
             return dict(self._latest_statuses)
+            
+    def _draw_text(
+        self,
+        img,
+        text,
+        font=cv2.FONT_HERSHEY_PLAIN,
+        pos=(0, 0),
+        font_scale=3,
+        font_thickness=2,
+        text_color=(0, 255, 0),
+        text_color_bg=(0, 0, 0),
+    ):
+        x, y = pos
+        text_size, _ = cv2.getTextSize(
+            text, font, font_scale, font_thickness
+        )
+        text_w, text_h = text_size
+    
+        cv2.rectangle(
+            img,
+            pos,
+            (x + text_w, y + text_h),
+            text_color_bg,
+            -1,
+        )
+    
+        cv2.putText(
+            img,
+            text,
+            (x, y + text_h + font_scale - 1),
+            font,
+            font_scale,
+            text_color,
+            font_thickness,
+        )
+    
+        return text_size
+    
