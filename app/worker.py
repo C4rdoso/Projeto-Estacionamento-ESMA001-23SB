@@ -33,9 +33,11 @@ class DetectionWorker:
         self._lock = threading.Lock()
         self._latest_jpeg = None
         self._latest_statuses = {}
+        self._latest_raw_frame = None
         self._last_boxes = []
         self._interval = config.INFERENCE_INTERVAL_SECONDS
         self._last_inference_ts = 0.0  # força a 1ª inferência já no primeiro frame
+        self._inference_enabled = True
         self._stop = False
 
         self._apply_settings(self._settings_store.get())
@@ -88,6 +90,22 @@ class DetectionWorker:
     def get_capture_fps(self) -> float:
         return self._capture_fps
 
+    # --- cadastro automático de vagas: pausa a inferência (economiza CPU
+    # enquanto o popup está aberto) e expõe o frame bruto (sem anotações)
+    # usado pela detecção de âncoras/contornos ---
+
+    def set_inference_enabled(self, enabled: bool):
+        with self._lock:
+            self._inference_enabled = enabled
+
+    def is_inference_enabled(self) -> bool:
+        with self._lock:
+            return self._inference_enabled
+
+    def get_latest_raw_frame(self):
+        with self._lock:
+            return None if self._latest_raw_frame is None else self._latest_raw_frame.copy()
+
     # --- loop principal: captura ao vivo, inferência periódica ---
 
     def _run(self):
@@ -96,7 +114,10 @@ class DetectionWorker:
             frame = self._camera.capture_frame()
             frame = cv2.rotate(frame, cv2.ROTATE_90_COUNTERCLOCKWISE)
 
-            if self.seconds_remaining() <= 0:
+            with self._lock:
+                self._latest_raw_frame = frame
+
+            if self._inference_enabled and self.seconds_remaining() <= 0:
                 self._last_boxes = self._detector.detect(frame)
                 with self._lock:
                     self._last_inference_ts = time.time()

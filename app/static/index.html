@@ -133,7 +133,12 @@
         </div>
 
         <div class="spots-list-wrap">
-          <h3>Vagas cadastradas</h3>
+          <div class="spots-list-header">
+            <h3>Vagas cadastradas</h3>
+            <button class="btn btn-secondary btn-sm" id="btnAutoDetect" title="Cadastro automático de vagas por detecção de contornos">
+              <i data-icon="scan"></i> Cadastro automático
+            </button>
+          </div>
           <ul id="spotsList" class="spots-list"></ul>
         </div>
       </section>
@@ -225,7 +230,8 @@
         <h4>Como utilizar:</h4>
         <ul>
           <li><strong>Câmera 01:</strong> Exibe o vídeo ao vivo com as vagas desenhadas em verde (livre) ou vermelho (ocupada), atualizadas periodicamente pela detecção de veículos.</li>
-          <li><strong>Nova vaga:</strong> Clique em "Nova vaga", marque os pontos do polígono diretamente na imagem (mínimo 3) e clique em "Concluir vaga".</li>
+          <li><strong>Cadastro automático:</strong> Botão ao lado de "Vagas cadastradas" — marque a zona de detecção (manualmente ou pelas âncoras ArUco), ajuste os parâmetros e cadastre as vagas encontradas automaticamente.</li>
+          <li><strong>Nova vaga:</strong> Clique em "Nova vaga", marque os pontos do polígono diretamente na imagem (mínimo 3) e clique em "Concluir vaga". Use este método manual apenas quando o cadastro automático não for suficiente.</li>
           <li><strong>Editar/Remover:</strong> Use os botões na lista "Vagas cadastradas" para editar o polígono ou remover uma vaga.</li>
           <li><strong>Busca:</strong> Digite o nome da vaga no campo de busca para destacá-la na lista.</li>
           <li><strong>Pausar/Retomar:</strong> Use o botão no rodapé para pausar ou retomar o vídeo ao vivo.</li>
@@ -304,6 +310,87 @@
       </div>
       <div class="modal-footer">
         <button id="closeSettingsModalFooterBtn" class="btn btn-primary">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Modal for Automatic Spot Detection (contour detection inside an ArUco-anchored zone) -->
+  <dialog id="autoDetectModal" class="modal modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h3><i data-icon="scan"></i> Cadastro automático de vagas</h3>
+        <button id="closeAutoDetectModalBtn" class="close-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <p class="auto-detect-hint">
+          Marque a zona de detecção clicando 4 pontos na imagem (ou use "Usar âncoras" se os 4
+          marcadores ArUco estiverem visíveis). Depois ajuste os parâmetros e clique em
+          "Detectar vagas" para encontrar os contornos dentro da zona.
+        </p>
+
+        <div class="camera-viewport auto-detect-viewport" id="autoDetectViewport">
+          <img id="autoDetectVideo" src="/video_feed" alt="Câmera ao vivo">
+          <canvas id="autoDetectOverlay"></canvas>
+        </div>
+
+        <p class="draw-hint" id="autoAnchorStatus">Procurando âncoras...</p>
+
+        <div class="vaga-controls">
+          <button class="btn btn-secondary" id="btnAutoZoneStart">
+            <i data-icon="plus-square"></i> Marcar zona manualmente
+          </button>
+          <button class="btn btn-secondary" id="btnUseAnchors" disabled>
+            <i data-icon="crosshair"></i> Usar âncoras
+          </button>
+          <button class="btn btn-secondary" id="btnResetZone" disabled>
+            <i data-icon="rotate-ccw"></i> Limpar zona
+          </button>
+          <span class="draw-hint" id="autoZoneHint"></span>
+        </div>
+
+        <div class="settings-group">
+          <h4>Parâmetros de detecção</h4>
+          <div class="slider-row">
+            <label for="sliderCannyLow">Limiar de cor (baixo)</label>
+            <input type="range" id="sliderCannyLow" min="0" max="255" step="5">
+            <span class="slider-value" id="valCannyLow">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderCannyHigh">Limiar de cor (alto)</label>
+            <input type="range" id="sliderCannyHigh" min="0" max="500" step="5">
+            <span class="slider-value" id="valCannyHigh">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderMinArea">Área mínima (px²)</label>
+            <input type="range" id="sliderMinArea" min="500" max="50000" step="500">
+            <span class="slider-value" id="valMinArea">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderMaxArea">Área máxima (px²)</label>
+            <input type="range" id="sliderMaxArea" min="5000" max="300000" step="1000">
+            <span class="slider-value" id="valMaxArea">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderAnchorMargin">Margem da zona (âncoras)</label>
+            <input type="range" id="sliderAnchorMargin" min="-3" max="3" step="0.1">
+            <span class="slider-value" id="valAnchorMargin">--</span>
+          </div>
+        </div>
+
+        <div class="vaga-controls">
+          <button class="btn btn-primary" id="btnRunAutoDetect" disabled>
+            <i data-icon="search"></i> Detectar vagas
+          </button>
+          <span class="draw-hint" id="autoDetectRunHint"></span>
+        </div>
+
+        <div class="auto-detect-candidates" id="autoDetectCandidates"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnAcceptAutoCandidates" class="btn btn-primary" disabled>
+          <i data-icon="check"></i> Cadastrar selecionadas
+        </button>
+        <button id="closeAutoDetectModalFooterBtn" class="btn btn-secondary">Fechar</button>
       </div>
     </div>
   </dialog>

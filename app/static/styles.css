@@ -180,8 +180,12 @@ body {
   align-items: center;
 }
 
-/* Live video feed + interactive drawing overlay */
-#video {
+/* Live video feed + interactive drawing overlay (mesmo par de regras
+   reaproveitado pelo popup de cadastro automático, #autoDetectVideo/
+   #autoDetectOverlay - sem isso o <img>/<canvas> renderizam no tamanho
+   nativo do frame e ficam cortados pelo overflow:hidden do viewport). */
+#video,
+#autoDetectVideo {
   width: 100%;
   height: 100%;
   object-fit: contain;
@@ -189,7 +193,8 @@ body {
   z-index: 1;
 }
 
-#overlay {
+#overlay,
+#autoDetectOverlay {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -223,10 +228,23 @@ body {
   padding-top: 12px;
 }
 
+.spots-list-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 .spots-list-wrap h3 {
   font-family: var(--font-heading);
   font-size: 1rem;
   color: var(--ufabc-green);
+}
+
+.btn-sm {
+  padding: 5px 10px;
+  font-size: 0.78rem;
 }
 
 .spots-list {
@@ -809,6 +827,63 @@ body {
 .modal-footer {
   margin-top: 20px;
   text-align: right;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* Auto-detect modal (wider: hosts the camera viewport + controls) */
+.modal-lg {
+  max-width: 720px;
+}
+
+.auto-detect-hint {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 14px;
+}
+
+.auto-detect-viewport {
+  margin-bottom: 12px;
+}
+
+#autoDetectOverlay {
+  cursor: crosshair;
+}
+
+.auto-detect-candidates {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.auto-candidate-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: #f9fbf9;
+  border: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+}
+
+.auto-candidate-item input[type="text"] {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid #ccc;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.85rem;
+}
+
+.auto-candidate-item .candidate-area {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  white-space: nowrap;
 }
 
 /* Responsive adjustments */

@@ -75,6 +75,34 @@ document.addEventListener('DOMContentLoaded', () => {
   const sliderSharpness = document.getElementById('sliderSharpness');
   const valSharpness = document.getElementById('valSharpness');
 
+  // Cadastro automático de vagas (popup com detecção de âncoras/contornos)
+  const btnAutoDetect = document.getElementById('btnAutoDetect');
+  const autoDetectModal = document.getElementById('autoDetectModal');
+  const closeAutoDetectModalBtn = document.getElementById('closeAutoDetectModalBtn');
+  const closeAutoDetectModalFooterBtn = document.getElementById('closeAutoDetectModalFooterBtn');
+  const autoDetectVideo = document.getElementById('autoDetectVideo');
+  const autoDetectOverlay = document.getElementById('autoDetectOverlay');
+  const autoCtx = autoDetectOverlay.getContext('2d');
+  const btnAutoZoneStart = document.getElementById('btnAutoZoneStart');
+  const btnUseAnchors = document.getElementById('btnUseAnchors');
+  const btnResetZone = document.getElementById('btnResetZone');
+  const autoZoneHint = document.getElementById('autoZoneHint');
+  const autoAnchorStatus = document.getElementById('autoAnchorStatus');
+  const sliderCannyLow = document.getElementById('sliderCannyLow');
+  const valCannyLow = document.getElementById('valCannyLow');
+  const sliderCannyHigh = document.getElementById('sliderCannyHigh');
+  const valCannyHigh = document.getElementById('valCannyHigh');
+  const sliderMinArea = document.getElementById('sliderMinArea');
+  const valMinArea = document.getElementById('valMinArea');
+  const sliderMaxArea = document.getElementById('sliderMaxArea');
+  const valMaxArea = document.getElementById('valMaxArea');
+  const sliderAnchorMargin = document.getElementById('sliderAnchorMargin');
+  const valAnchorMargin = document.getElementById('valAnchorMargin');
+  const btnRunAutoDetect = document.getElementById('btnRunAutoDetect');
+  const autoDetectRunHint = document.getElementById('autoDetectRunHint');
+  const autoDetectCandidates = document.getElementById('autoDetectCandidates');
+  const btnAcceptAutoCandidates = document.getElementById('btnAcceptAutoCandidates');
+
   // --- State ---
   let drawing = false;
   let editingId = null;
@@ -84,10 +112,23 @@ document.addEventListener('DOMContentLoaded', () => {
   let searchQuery = '';
   let lastSpotsSignature = null;
   let lastStats = null;
+  let cameraConfig = null;
+
+  // Estado do popup de cadastro automático
+  let autoZonePoints = [];
+  let autoZoneDrawing = false;
+  let autoZoneFromAnchors = false;
+  let autoCandidates = [];
+  let anchorsFound = false;
+  let lastAnchors = {};
+  let anchorPollTimer = null;
+  const ANCHOR_IDS = ['0', '1', '2', '3'];
+  const ANCHOR_COLOR = '#8B5CF6';
 
   // --- Init: size video/canvas to the real camera resolution ---
   async function init() {
     const cfg = await (await fetch('/api/config')).json();
+    cameraConfig = cfg;
     canvas.width = cfg.width;
     canvas.height = cfg.height;
     cameraViewport.style.aspectRatio = `${cfg.width} / ${cfg.height}`;
@@ -127,6 +168,14 @@ document.addEventListener('DOMContentLoaded', () => {
     editingId = null;
     setDrawing(false);
     redrawOverlay();
+  }
+
+  // Desabilita o canvas/desenho principal enquanto o popup de cadastro
+  // automático está aberto (evita concorrência entre os dois fluxos de
+  // desenho e ajuda a liberar CPU junto com a pausa da inferência).
+  function setMainCanvasEnabled(enabled) {
+    canvas.style.pointerEvents = enabled ? 'auto' : 'none';
+    btnNewSpot.disabled = enabled ? drawing : true;
   }
 
   function redrawOverlay() {
@@ -394,6 +443,348 @@ document.addEventListener('DOMContentLoaded', () => {
   bindSlider(sliderContrast, valContrast, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Contrast: v } }));
   bindSlider(sliderSaturation, valSaturation, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Saturation: v } }));
   bindSlider(sliderSharpness, valSharpness, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Sharpness: v } }));
+
+  // --- Cadastro automático de vagas ---
+  // Fluxo: abre o popup (pausa a inferência do YOLO e desabilita o canvas
+  // principal), o usuário marca a zona de detecção (manualmente ou pelas
+  // âncoras ArUco), ajusta os parâmetros e roda a detecção de contornos
+  // restrita a essa zona. Os candidatos encontrados podem ser revisados
+  // (nome/seleção) e cadastrados via /api/spots, um a um.
+
+  function initAutoDetectSliders() {
+    sliderCannyLow.value = 50;
+    valCannyLow.textContent = '50';
+    sliderCannyHigh.value = 150;
+    valCannyHigh.textContent = '150';
+    sliderMinArea.value = 5000;
+    valMinArea.textContent = '5000';
+    sliderMaxArea.value = 100000;
+    valMaxArea.textContent = '100000';
+    sliderAnchorMargin.value = -1.5;
+    valAnchorMargin.textContent = '-1.50';
+  }
+
+  sliderCannyLow.addEventListener('input', () => { valCannyLow.textContent = sliderCannyLow.value; });
+  sliderCannyHigh.addEventListener('input', () => { valCannyHigh.textContent = sliderCannyHigh.value; });
+  sliderMinArea.addEventListener('input', () => { valMinArea.textContent = sliderMinArea.value; });
+  sliderMaxArea.addEventListener('input', () => { valMaxArea.textContent = sliderMaxArea.value; });
+  sliderAnchorMargin.addEventListener('input', () => {
+    valAnchorMargin.textContent = Number(sliderAnchorMargin.value).toFixed(2);
+    if (autoZoneFromAnchors) pollAnchors(); // recalcula a zona com a nova margem na hora
+  });
+
+  function polygonArea(points) {
+    let area = 0;
+    for (let i = 0; i < points.length; i++) {
+      const [x1, y1] = points[i];
+      const [x2, y2] = points[(i + 1) % points.length];
+      area += x1 * y2 - x2 * y1;
+    }
+    return Math.abs(area / 2);
+  }
+
+  function redrawAutoOverlay() {
+    autoCtx.clearRect(0, 0, autoDetectOverlay.width, autoDetectOverlay.height);
+
+    if (autoZonePoints.length > 0) {
+      autoCtx.strokeStyle = '#FFCC00';
+      autoCtx.fillStyle = '#FFCC00';
+      autoCtx.lineWidth = 2;
+      autoCtx.beginPath();
+      autoZonePoints.forEach(([x, y], i) => {
+        if (i === 0) autoCtx.moveTo(x, y);
+        else autoCtx.lineTo(x, y);
+      });
+      if (autoZonePoints.length === 4) autoCtx.closePath();
+      autoCtx.stroke();
+      autoZonePoints.forEach(([x, y]) => {
+        autoCtx.beginPath();
+        autoCtx.arc(x, y, 4, 0, 2 * Math.PI);
+        autoCtx.fill();
+      });
+    }
+
+    autoCandidates.forEach((candidate) => {
+      autoCtx.strokeStyle = candidate.selected ? '#10B981' : '#3B82F6';
+      autoCtx.lineWidth = 2;
+      autoCtx.beginPath();
+      candidate.points.forEach(([x, y], i) => {
+        if (i === 0) autoCtx.moveTo(x, y);
+        else autoCtx.lineTo(x, y);
+      });
+      autoCtx.closePath();
+      autoCtx.stroke();
+    });
+
+    // Âncoras ArUco detectadas no frame atual, para o usuário ver na hora
+    // se alguma está faltando (fora de foco, tampada, iluminação ruim, etc).
+    ANCHOR_IDS.forEach((id) => {
+      const point = lastAnchors[id];
+      if (!point) return;
+      const [x, y] = point;
+      autoCtx.fillStyle = ANCHOR_COLOR;
+      autoCtx.strokeStyle = '#ffffff';
+      autoCtx.lineWidth = 2;
+      autoCtx.beginPath();
+      autoCtx.arc(x, y, 7, 0, 2 * Math.PI);
+      autoCtx.fill();
+      autoCtx.stroke();
+      autoCtx.font = 'bold 14px sans-serif';
+      autoCtx.fillStyle = ANCHOR_COLOR;
+      autoCtx.fillText(`#${id}`, x + 10, y - 10);
+    });
+  }
+
+  function updateAutoZoneButtons() {
+    btnResetZone.disabled = autoZonePoints.length === 0;
+    btnRunAutoDetect.disabled = autoZonePoints.length !== 4;
+    btnUseAnchors.disabled = !anchorsFound;
+  }
+
+  function updateAnchorStatus() {
+    const foundIds = ANCHOR_IDS.filter((id) => lastAnchors[id]);
+    const missingIds = ANCHOR_IDS.filter((id) => !lastAnchors[id]);
+    autoAnchorStatus.textContent = missingIds.length === 0
+      ? '4/4 âncoras detectadas.'
+      : `${foundIds.length}/4 âncoras detectadas (faltando: ${missingIds.join(', ')}).`;
+    autoAnchorStatus.classList.toggle('text-danger', missingIds.length > 0);
+    autoAnchorStatus.classList.toggle('text-success', missingIds.length === 0);
+  }
+
+  autoDetectOverlay.addEventListener('click', (ev) => {
+    if (!autoZoneDrawing) return;
+    const rect = autoDetectOverlay.getBoundingClientRect();
+    const x = ((ev.clientX - rect.left) / rect.width) * autoDetectOverlay.width;
+    const y = ((ev.clientY - rect.top) / rect.height) * autoDetectOverlay.height;
+    autoZonePoints.push([x, y]);
+    if (autoZonePoints.length >= 4) {
+      autoZoneDrawing = false;
+      autoZoneFromAnchors = false;
+      autoZoneHint.textContent = '';
+      updateAutoZoneButtons();
+    }
+    redrawAutoOverlay();
+  });
+
+  btnAutoZoneStart.addEventListener('click', () => {
+    autoZonePoints = [];
+    autoZoneDrawing = true;
+    autoZoneFromAnchors = false;
+    autoZoneHint.textContent = 'Clique 4 pontos na imagem para marcar a zona de detecção.';
+    updateAutoZoneButtons();
+    redrawAutoOverlay();
+  });
+
+  btnResetZone.addEventListener('click', () => {
+    autoZonePoints = [];
+    autoZoneDrawing = false;
+    autoZoneFromAnchors = false;
+    autoCandidates = [];
+    autoZoneHint.textContent = '';
+    autoDetectRunHint.textContent = '';
+    updateAutoZoneButtons();
+    renderAutoCandidates();
+    redrawAutoOverlay();
+  });
+
+  btnUseAnchors.addEventListener('click', async () => {
+    await pollAnchors();
+    if (anchorsFound) {
+      autoZoneDrawing = false;
+      autoZoneFromAnchors = true;
+      autoZoneHint.textContent = 'Zona definida pelas âncoras.';
+      updateAutoZoneButtons();
+      redrawAutoOverlay();
+    }
+  });
+
+  async function pollAnchors() {
+    const margin = parseFloat(sliderAnchorMargin.value);
+    try {
+      const data = await (await fetch(`/api/auto_detect/anchors?margin=${margin}`)).json();
+      anchorsFound = data.found;
+      lastAnchors = data.anchors || {};
+      updateAutoZoneButtons();
+      updateAnchorStatus();
+      if (autoZoneFromAnchors && data.found && data.zone) {
+        autoZonePoints = data.zone;
+      }
+      redrawAutoOverlay();
+    } catch { /* próximo poll tenta de novo */ }
+  }
+
+  btnRunAutoDetect.addEventListener('click', async () => {
+    if (autoZonePoints.length !== 4) return;
+    autoDetectRunHint.textContent = 'Detectando...';
+    const body = {
+      zone: autoZonePoints,
+      canny_low: parseInt(sliderCannyLow.value, 10),
+      canny_high: parseInt(sliderCannyHigh.value, 10),
+      blur_kernel: 5,
+      min_area: parseFloat(sliderMinArea.value),
+      max_area: parseFloat(sliderMaxArea.value),
+    };
+    try {
+      const data = await (await fetch('/api/auto_detect/contours', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })).json();
+      autoCandidates = data.polygons.map((p, i) => ({
+        points: p.points,
+        selected: true,
+        name: `Vaga ${i + 1}`,
+      }));
+      autoDetectRunHint.textContent = `${autoCandidates.length} vaga(s) encontrada(s).`;
+      renderAutoCandidates();
+      redrawAutoOverlay();
+    } catch {
+      autoDetectRunHint.textContent = 'Erro ao detectar. Tente novamente.';
+    }
+  });
+
+  function updateAcceptButton() {
+    btnAcceptAutoCandidates.disabled = !autoCandidates.some((c) => c.selected && c.name.trim());
+  }
+
+  function renderAutoCandidates() {
+    autoDetectCandidates.innerHTML = '';
+    autoCandidates.forEach((candidate) => {
+      const row = document.createElement('div');
+      row.className = 'auto-candidate-item';
+
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.checked = candidate.selected;
+      checkbox.addEventListener('change', () => {
+        candidate.selected = checkbox.checked;
+        redrawAutoOverlay();
+        updateAcceptButton();
+      });
+
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = candidate.name;
+      nameInput.addEventListener('input', () => {
+        candidate.name = nameInput.value;
+        updateAcceptButton();
+      });
+
+      const area = document.createElement('span');
+      area.className = 'candidate-area';
+      area.textContent = `${Math.round(polygonArea(candidate.points))} px²`;
+
+      row.appendChild(checkbox);
+      row.appendChild(nameInput);
+      row.appendChild(area);
+      autoDetectCandidates.appendChild(row);
+    });
+    updateAcceptButton();
+  }
+
+  btnAcceptAutoCandidates.addEventListener('click', async () => {
+    const selected = autoCandidates.filter((c) => c.selected && c.name.trim());
+    for (const candidate of selected) {
+      await fetch('/api/spots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: candidate.name.trim(), points: candidate.points }),
+      });
+    }
+    autoCandidates = [];
+    renderAutoCandidates();
+    redrawAutoOverlay();
+    autoDetectRunHint.textContent = `${selected.length} vaga(s) cadastrada(s).`;
+    refreshSpots();
+  });
+
+  // Duas tags <img src="/video_feed"> abertas ao mesmo tempo (a principal +
+  // a do popup) competem pela mesma conexão/stream e a imagem chega
+  // cortada/embaralhada na tela. Por isso, enquanto o popup está aberto, a
+  // imagem principal fica pausada (src vazio) e só a do popup consome o
+  // stream - restaurada ao fechar, exceto se o usuário já tinha pausado o
+  // vídeo manualmente antes de abrir o popup.
+  let mainStreamPausedByAutoDetect = false;
+
+  function pauseMainStreamForAutoDetect() {
+    toggleStreamBtn.disabled = true;
+    if (streamPaused) return; // já estava pausado pelo usuário, nada a fazer
+    mainStreamPausedByAutoDetect = true;
+    video.src = '';
+    toggleStreamBtn.querySelector('.btn-text').textContent = 'Retomar';
+    streamIcon.innerHTML = ICONS['play'];
+    liveBadge.style.visibility = 'hidden';
+  }
+
+  function resumeMainStreamAfterAutoDetect() {
+    toggleStreamBtn.disabled = false;
+    if (!mainStreamPausedByAutoDetect) return;
+    mainStreamPausedByAutoDetect = false;
+    video.src = '/video_feed';
+    toggleStreamBtn.querySelector('.btn-text').textContent = 'Pausar';
+    streamIcon.innerHTML = ICONS['pause'];
+    liveBadge.style.visibility = 'visible';
+  }
+
+  async function openAutoDetectModal() {
+    autoZonePoints = [];
+    autoZoneDrawing = false;
+    autoZoneFromAnchors = false;
+    autoCandidates = [];
+    anchorsFound = false;
+    lastAnchors = {};
+    autoZoneHint.textContent = '';
+    autoDetectRunHint.textContent = '';
+    autoAnchorStatus.textContent = 'Procurando âncoras...';
+    autoAnchorStatus.classList.remove('text-danger', 'text-success');
+    initAutoDetectSliders();
+    renderAutoCandidates();
+    updateAutoZoneButtons();
+
+    if (cameraConfig) {
+      autoDetectOverlay.width = cameraConfig.width;
+      autoDetectOverlay.height = cameraConfig.height;
+      document.getElementById('autoDetectViewport').style.aspectRatio = `${cameraConfig.width} / ${cameraConfig.height}`;
+    }
+    redrawAutoOverlay();
+
+    setMainCanvasEnabled(false);
+    pauseMainStreamForAutoDetect();
+    autoDetectVideo.src = '/video_feed';
+    try {
+      await fetch('/api/auto_detect/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: true }),
+      });
+    } catch { /* o popup ainda funciona, só sem pausar a inferência */ }
+
+    autoDetectModal.showModal();
+    pollAnchors();
+    anchorPollTimer = setInterval(pollAnchors, 1500);
+  }
+
+  async function closeAutoDetectModal() {
+    autoDetectModal.close();
+    autoDetectVideo.src = '';
+    if (anchorPollTimer) {
+      clearInterval(anchorPollTimer);
+      anchorPollTimer = null;
+    }
+    setMainCanvasEnabled(true);
+    resumeMainStreamAfterAutoDetect();
+    try {
+      await fetch('/api/auto_detect/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: false }),
+      });
+    } catch { /* não crítico: a inferência retoma sozinha no próximo reload */ }
+  }
+
+  btnAutoDetect.addEventListener('click', openAutoDetectModal);
+  closeAutoDetectModalBtn.addEventListener('click', closeAutoDetectModal);
+  closeAutoDetectModalFooterBtn.addEventListener('click', closeAutoDetectModal);
 
   // --- Pause/resume the live MJPEG stream ---
   toggleStreamBtn.addEventListener('click', () => {
