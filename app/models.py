@@ -1,5 +1,5 @@
 """Modelos pydantic usados pela API de vagas."""
-from typing import List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 from pydantic import BaseModel, Field
 
@@ -16,3 +16,11 @@ class Spot(SpotIn):
 
 class IntervalIn(BaseModel):
     seconds: float = Field(gt=0)
+
+
+class SettingsIn(BaseModel):
+    """Atualização parcial de data/settings.json (só os campos enviados mudam)."""
+    jpeg_quality: Optional[int] = Field(default=None, ge=1, le=100)
+    confidence_threshold: Optional[float] = Field(default=None, ge=0.0, le=1.0)
+    capture_fps: Optional[float] = Field(default=None, gt=0)
+    camera_controls: Optional[Dict[str, float]] = None

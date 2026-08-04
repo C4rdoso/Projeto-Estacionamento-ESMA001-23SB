@@ -8,6 +8,11 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  // Precisa rodar antes das buscas por id abaixo: troca os placeholders
+  // <i data-icon="..."> pelo <svg> real (e alguns, como #streamIcon, são
+  // referenciados por id pelo resto do script).
+  renderIcons();
+
   // --- DOM elements ---
   const video = document.getElementById('video');
   const canvas = document.getElementById('overlay');
@@ -53,7 +58,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnApplyInterval = document.getElementById('btn-apply-interval');
   const btnReloadSettings = document.getElementById('btn-reload-settings');
   const settingsHint = document.getElementById('settings-hint');
-  const settingsView = document.getElementById('settings-view');
+
+  // Sliders de qualidade/desempenho e imagem da câmera (POST /api/settings)
+  const sliderJpegQuality = document.getElementById('sliderJpegQuality');
+  const valJpegQuality = document.getElementById('valJpegQuality');
+  const sliderFps = document.getElementById('sliderFps');
+  const valFps = document.getElementById('valFps');
+  const sliderConfidence = document.getElementById('sliderConfidence');
+  const valConfidence = document.getElementById('valConfidence');
+  const sliderBrightness = document.getElementById('sliderBrightness');
+  const valBrightness = document.getElementById('valBrightness');
+  const sliderContrast = document.getElementById('sliderContrast');
+  const valContrast = document.getElementById('valContrast');
+  const sliderSaturation = document.getElementById('sliderSaturation');
+  const valSaturation = document.getElementById('valSaturation');
+  const sliderSharpness = document.getElementById('sliderSharpness');
+  const valSharpness = document.getElementById('valSharpness');
 
   // --- State ---
   let drawing = false;
@@ -62,6 +82,8 @@ document.addEventListener('DOMContentLoaded', () => {
   let intervalInputTouched = false;
   let streamPaused = false;
   let searchQuery = '';
+  let lastSpotsSignature = null;
+  let lastStats = null;
 
   // --- Init: size video/canvas to the real camera resolution ---
   async function init() {
@@ -72,10 +94,12 @@ document.addEventListener('DOMContentLoaded', () => {
     cameraResolution.textContent = `UFABC CAM-01 • ${cfg.width}x${cfg.height}`;
 
     refreshSpots();
-    setInterval(refreshSpots, 1000);
+    // Ocupação só muda a cada ciclo de inferência (padrão 5s) - não há
+    // motivo para bater na API mais rápido que isso.
+    setInterval(refreshSpots, 2000);
 
     refreshStatus();
-    setInterval(refreshStatus, 500);
+    setInterval(refreshStatus, 1000);
 
     setInterval(updateClock, 1000);
     updateClock();
@@ -203,16 +227,29 @@ document.addEventListener('DOMContentLoaded', () => {
     const free = total - occupied;
     const percent = total > 0 ? ((occupied / total) * 100).toFixed(1) : '0.0';
 
-    statTotalVagas.textContent = total;
-    statVagasLivres.textContent = free;
-    statVagasOcupadas.textContent = occupied;
-    statPercentOcupada.textContent = `${percent}%`;
-    occupancyProgressBar.style.width = `${percent}%`;
-    animateBox(vagasLivresBox);
-    animateBox(vagasOcupadasBox);
-    animateBox(percentBox);
+    const statsChanged = !lastStats
+      || lastStats.total !== total
+      || lastStats.occupied !== occupied
+      || lastStats.percent !== percent;
 
-    alertBadge.classList.toggle('status-alert-badge-active', occupied > 0);
+    if (statsChanged) {
+      statTotalVagas.textContent = total;
+      statVagasLivres.textContent = free;
+      statVagasOcupadas.textContent = occupied;
+      statPercentOcupada.textContent = `${percent}%`;
+      occupancyProgressBar.style.width = `${percent}%`;
+      animateBox(vagasLivresBox);
+      animateBox(vagasOcupadasBox);
+      animateBox(percentBox);
+      alertBadge.classList.toggle('status-alert-badge-active', occupied > 0);
+      lastStats = { total, occupied, percent };
+    }
+
+    // Evita reconstruir a lista (e recriar ícones) quando nada mudou desde
+    // o último poll - a maior parte dos ciclos não altera vaga nenhuma.
+    const signature = JSON.stringify(spots.map((s) => [s.id, s.name, s.occupied])) + `|${searchQuery}`;
+    if (signature === lastSpotsSignature) return;
+    lastSpotsSignature = signature;
 
     spotsList.innerHTML = '';
     spots.forEach((spot) => {
@@ -235,12 +272,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const editBtn = document.createElement('button');
       editBtn.title = 'Editar';
-      editBtn.innerHTML = '<i data-lucide="pencil"></i>';
+      editBtn.innerHTML = iconMarkup('pencil');
       editBtn.addEventListener('click', () => startEditing(spot));
 
       const delBtn = document.createElement('button');
       delBtn.title = 'Remover';
-      delBtn.innerHTML = '<i data-lucide="trash-2"></i>';
+      delBtn.innerHTML = iconMarkup('trash-2');
       delBtn.addEventListener('click', () => removeSpot(spot));
 
       actions.appendChild(editBtn);
@@ -251,24 +288,33 @@ document.addEventListener('DOMContentLoaded', () => {
       li.appendChild(actions);
       spotsList.appendChild(li);
     });
-
-    if (window.lucide) lucide.createIcons();
   }
 
-  // --- Status polling (countdown + settings snapshot) ---
-  function renderSettings(settings) {
-    settingsView.innerHTML = '';
-    const entries = [
-      ['Qualidade JPEG', settings.jpeg_quality],
-      ['Limiar de confiança', settings.confidence_threshold],
-      ['Taxa de captura (fps)', settings.capture_fps],
-      ['Controles de câmera', JSON.stringify(settings.camera_controls)],
-    ];
-    entries.forEach(([label, value]) => {
-      const li = document.createElement('li');
-      li.textContent = `${label}: ${value}`;
-      settingsView.appendChild(li);
-    });
+  // --- Status polling (countdown) + sliders de qualidade/câmera ---
+  let sliderDirty = false; // true enquanto o usuário está arrastando algum slider
+
+  function syncSliders(settings, force) {
+    if (settingsModal.open && !force) return; // não briga com o dedo do usuário
+    if (sliderDirty && !force) return;
+
+    sliderJpegQuality.value = settings.jpeg_quality;
+    valJpegQuality.textContent = settings.jpeg_quality;
+
+    sliderFps.value = settings.capture_fps;
+    valFps.textContent = settings.capture_fps;
+
+    sliderConfidence.value = settings.confidence_threshold;
+    valConfidence.textContent = Number(settings.confidence_threshold).toFixed(2);
+
+    const cc = settings.camera_controls || {};
+    sliderBrightness.value = cc.Brightness ?? 0;
+    valBrightness.textContent = Number(sliderBrightness.value).toFixed(2);
+    sliderContrast.value = cc.Contrast ?? 1;
+    valContrast.textContent = Number(sliderContrast.value).toFixed(2);
+    sliderSaturation.value = cc.Saturation ?? 1;
+    valSaturation.textContent = Number(sliderSaturation.value).toFixed(2);
+    sliderSharpness.value = cc.Sharpness ?? 1;
+    valSharpness.textContent = Number(sliderSharpness.value).toFixed(2);
   }
 
   async function refreshStatus() {
@@ -284,7 +330,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!intervalInputTouched) {
       intervalInput.value = status.interval;
     }
-    renderSettings(status);
+    syncSliders(status);
   }
 
   intervalInput.addEventListener('input', () => {
@@ -308,9 +354,46 @@ document.addEventListener('DOMContentLoaded', () => {
   btnReloadSettings.addEventListener('click', async () => {
     const settings = await (await fetch('/api/settings/reload', { method: 'POST' })).json();
     settingsHint.textContent = 'Configurações recarregadas.';
-    renderSettings(settings);
+    syncSliders(settings, true);
     setTimeout(() => (settingsHint.textContent = ''), 3000);
   });
+
+  // --- Sliders: ajustam data/settings.json em runtime, sem editar o arquivo ---
+  function debounce(fn, wait) {
+    let timer;
+    return (...args) => {
+      clearTimeout(timer);
+      timer = setTimeout(() => fn(...args), wait);
+    };
+  }
+
+  const postSettings = debounce(async (partial) => {
+    try {
+      await fetch('/api/settings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(partial),
+      });
+    } finally {
+      sliderDirty = false;
+    }
+  }, 250);
+
+  function bindSlider(slider, valueEl, format, buildPartial) {
+    slider.addEventListener('input', () => {
+      sliderDirty = true;
+      valueEl.textContent = format(slider.value);
+      postSettings(buildPartial(parseFloat(slider.value)));
+    });
+  }
+
+  bindSlider(sliderJpegQuality, valJpegQuality, (v) => v, (v) => ({ jpeg_quality: Math.round(v) }));
+  bindSlider(sliderFps, valFps, (v) => v, (v) => ({ capture_fps: Math.round(v) }));
+  bindSlider(sliderConfidence, valConfidence, (v) => Number(v).toFixed(2), (v) => ({ confidence_threshold: v }));
+  bindSlider(sliderBrightness, valBrightness, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Brightness: v } }));
+  bindSlider(sliderContrast, valContrast, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Contrast: v } }));
+  bindSlider(sliderSaturation, valSaturation, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Saturation: v } }));
+  bindSlider(sliderSharpness, valSharpness, (v) => Number(v).toFixed(2), (v) => ({ camera_controls: { Sharpness: v } }));
 
   // --- Pause/resume the live MJPEG stream ---
   toggleStreamBtn.addEventListener('click', () => {
@@ -319,16 +402,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (streamPaused) {
       video.src = '';
       toggleStreamBtn.querySelector('.btn-text').textContent = 'Retomar';
-      streamIcon.setAttribute('data-lucide', 'play');
+      streamIcon.innerHTML = ICONS['play'];
       liveBadge.style.visibility = 'hidden';
     } else {
       video.src = '/video_feed';
       toggleStreamBtn.querySelector('.btn-text').textContent = 'Pausar';
-      streamIcon.setAttribute('data-lucide', 'pause');
+      streamIcon.innerHTML = ICONS['pause'];
       liveBadge.style.visibility = 'visible';
     }
-
-    if (window.lucide) lucide.createIcons();
   });
 
   // --- Search: highlight matching vagas in the list ---
@@ -345,7 +426,13 @@ document.addEventListener('DOMContentLoaded', () => {
   closeModalBtn.addEventListener('click', () => helpModal.close());
   closeModalFooterBtn.addEventListener('click', () => helpModal.close());
 
-  openSettingsBtn.addEventListener('click', () => settingsModal.showModal());
+  openSettingsBtn.addEventListener('click', async () => {
+    try {
+      const status = await (await fetch('/api/status')).json();
+      syncSliders(status, true);
+    } catch { /* mantém os últimos valores conhecidos */ }
+    settingsModal.showModal();
+  });
   closeSettingsModalBtn.addEventListener('click', () => settingsModal.close());
   closeSettingsModalFooterBtn.addEventListener('click', () => settingsModal.close());
 

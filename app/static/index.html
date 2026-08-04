@@ -6,15 +6,7 @@
   <meta name="description" content="Estacione Fácil UFABC - Monitoramento Inteligente de Vagas em Tempo Real">
   <title>Estacione Fácil UFABC</title>
 
-  <!-- Google Fonts -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
-
-  <!-- Custom CSS -->
+  <!-- Custom CSS (fontes do sistema, sem dependência externa) -->
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
@@ -32,7 +24,7 @@
       <section class="camera-section card">
         <div class="camera-header">
           <div class="camera-title-wrap">
-            <i data-lucide="video" class="icon-camera"></i>
+            <i data-icon="video" class="icon-camera"></i>
             <h2>Câmera 01</h2>
             <span class="live-badge" id="liveBadge">
               <span class="live-dot"></span> AO VIVO
@@ -60,13 +52,13 @@
         <!-- Vaga drawing controls -->
         <div class="vaga-controls">
           <button class="btn btn-secondary" id="btnNewSpot">
-            <i data-lucide="plus-square"></i> Nova vaga
+            <i data-icon="plus-square"></i> Nova vaga
           </button>
           <button class="btn btn-primary" id="btnFinishSpot" disabled>
-            <i data-lucide="check"></i> Concluir vaga
+            <i data-icon="check"></i> Concluir vaga
           </button>
           <button class="btn btn-secondary" id="btnCancelSpot" disabled>
-            <i data-lucide="x"></i> Cancelar
+            <i data-icon="x"></i> Cancelar
           </button>
           <span class="draw-hint" id="drawHint"></span>
         </div>
@@ -79,7 +71,7 @@
             <span class="legend-color occupied"></span> Vaga Ocupada
           </div>
           <div class="legend-item">
-            <i data-lucide="mouse-pointer" class="icon-tiny"></i> Clique em "Nova vaga" e depois na imagem para desenhar o polígono
+            <i data-icon="mouse-pointer" class="icon-tiny"></i> Clique em "Nova vaga" e depois na imagem para desenhar o polígono
           </div>
         </div>
       </section>
@@ -87,14 +79,14 @@
       <!-- Right Column: Parking Statistics Panel -->
       <section class="stats-section card">
         <h2 class="stats-title">
-          <i data-lucide="bar-chart-3"></i> Monitoramento de Vagas
+          <i data-icon="bar-chart-3"></i> Monitoramento de Vagas
         </h2>
 
         <div class="stats-list">
 
           <div class="stat-card">
             <div class="stat-label">
-              <i data-lucide="layout-grid"></i>
+              <i data-icon="layout-grid"></i>
               Total de vagas:
             </div>
             <div class="stat-value-box total-box" id="totalVagasBox">
@@ -104,7 +96,7 @@
 
           <div class="stat-card">
             <div class="stat-label">
-              <i data-lucide="check-circle-2" class="text-success"></i>
+              <i data-icon="check-circle-2" class="text-success"></i>
               Vagas livres:
             </div>
             <div class="stat-value-box free-box" id="vagasLivresBox">
@@ -114,7 +106,7 @@
 
           <div class="stat-card">
             <div class="stat-label">
-              <i data-lucide="x-circle" class="text-danger"></i>
+              <i data-icon="x-circle" class="text-danger"></i>
               Vagas ocupadas:
             </div>
             <div class="stat-value-box occupied-box" id="vagasOcupadasBox">
@@ -125,7 +117,7 @@
           <div class="stat-card stat-card-wide">
             <div class="stat-label-wrap">
               <div class="stat-label">
-                <i data-lucide="pie-chart"></i>
+                <i data-icon="pie-chart"></i>
                 Porcentagem ocupada:
               </div>
               <div class="stat-value-box percent-box" id="percentBox">
@@ -171,7 +163,7 @@
     <!-- Bottom Toolbar / Interactive Icons Section -->
     <footer class="bottom-toolbar card">
       <div class="toolbar-title">
-        <i data-lucide="sliders"></i> Painel de Controle e Ferramentas
+        <i data-icon="sliders"></i> Painel de Controle e Ferramentas
       </div>
 
       <div class="toolbar-content">
@@ -179,12 +171,12 @@
         <!-- Stream Control Buttons -->
         <div class="toolbar-group">
           <button class="btn btn-icon btn-primary" id="toggleStreamBtn" title="Pausar/Retomar vídeo ao vivo">
-            <i data-lucide="pause" id="streamIcon"></i>
+            <i data-icon="pause" id="streamIcon"></i>
             <span class="btn-text">Pausar</span>
           </button>
 
           <button class="btn btn-icon btn-secondary" id="openSettingsBtn" title="Configurações de câmera/inferência">
-            <i data-lucide="settings-2"></i>
+            <i data-icon="settings-2"></i>
             <span class="btn-text">Configurações</span>
           </button>
         </div>
@@ -193,26 +185,26 @@
         <div class="toolbar-group search-group">
           <div class="search-box">
             <input type="text" id="spotSearchInput" placeholder="Buscar vaga por nome...">
-            <i data-lucide="search" class="search-icon"></i>
+            <i data-icon="search" class="search-icon"></i>
           </div>
         </div>
 
         <!-- Action & Status Indicators Icons from Wireframe -->
         <div class="toolbar-group icon-indicators">
           <button class="icon-badge help-badge" id="helpBtn" title="Ajuda & Informações">
-            <i data-lucide="help-circle"></i>
+            <i data-icon="help-circle"></i>
           </button>
 
           <div class="icon-badge status-ok-badge" id="statusOkBadge" title="Sistema Operacional">
-            <i data-lucide="check"></i>
+            <i data-icon="check"></i>
           </div>
 
           <div class="icon-badge status-alert-badge" id="alertBadge" title="Alguma vaga ocupada">
-            <i data-lucide="x"></i>
+            <i data-icon="x"></i>
           </div>
 
           <button class="icon-badge back-badge" id="backTopBtn" title="Voltar ao Topo">
-            <i data-lucide="arrow-left"></i>
+            <i data-icon="arrow-left"></i>
           </button>
         </div>
 
@@ -224,7 +216,7 @@
   <dialog id="helpModal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3><i data-lucide="help-circle"></i> Sobre o Estacione Fácil UFABC</h3>
+        <h3><i data-icon="help-circle"></i> Sobre o Estacione Fácil UFABC</h3>
         <button id="closeModalBtn" class="close-btn">&times;</button>
       </div>
       <div class="modal-body">
@@ -250,7 +242,7 @@
   <dialog id="settingsModal" class="modal">
     <div class="modal-content">
       <div class="modal-header">
-        <h3><i data-lucide="settings-2"></i> Configurações</h3>
+        <h3><i data-icon="settings-2"></i> Configurações</h3>
         <button id="closeSettingsModalBtn" class="close-btn">&times;</button>
       </div>
       <div class="modal-body">
@@ -266,7 +258,49 @@
           <button id="btn-reload-settings" class="btn btn-secondary">Recarregar configurações (data/settings.json)</button>
           <span id="settings-hint"></span>
         </p>
-        <ul id="settings-view"></ul>
+
+        <div class="settings-group">
+          <h4>Qualidade / desempenho</h4>
+          <div class="slider-row">
+            <label for="sliderJpegQuality">Qualidade JPEG</label>
+            <input type="range" id="sliderJpegQuality" min="10" max="100" step="5">
+            <span class="slider-value" id="valJpegQuality">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderFps">Taxa de captura (fps)</label>
+            <input type="range" id="sliderFps" min="1" max="30" step="1">
+            <span class="slider-value" id="valFps">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderConfidence">Limiar de confiança</label>
+            <input type="range" id="sliderConfidence" min="0.1" max="0.9" step="0.05">
+            <span class="slider-value" id="valConfidence">--</span>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <h4>Imagem da câmera</h4>
+          <div class="slider-row">
+            <label for="sliderBrightness">Brilho</label>
+            <input type="range" id="sliderBrightness" min="-1" max="1" step="0.05">
+            <span class="slider-value" id="valBrightness">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderContrast">Contraste</label>
+            <input type="range" id="sliderContrast" min="0" max="2" step="0.05">
+            <span class="slider-value" id="valContrast">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderSaturation">Saturação</label>
+            <input type="range" id="sliderSaturation" min="0" max="2" step="0.05">
+            <span class="slider-value" id="valSaturation">--</span>
+          </div>
+          <div class="slider-row">
+            <label for="sliderSharpness">Nitidez</label>
+            <input type="range" id="sliderSharpness" min="0" max="2" step="0.05">
+            <span class="slider-value" id="valSharpness">--</span>
+          </div>
+        </div>
       </div>
       <div class="modal-footer">
         <button id="closeSettingsModalFooterBtn" class="btn btn-primary">Fechar</button>
@@ -275,10 +309,7 @@
   </dialog>
 
   <!-- Custom JavaScript -->
+  <script src="/static/icons.js"></script>
   <script src="/static/script.js"></script>
-  <script>
-    // Initialize Lucide Icons
-    lucide.createIcons();
-  </script>
 </body>
 </html>

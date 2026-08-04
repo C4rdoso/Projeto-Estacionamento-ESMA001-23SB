@@ -8,7 +8,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .models import IntervalIn, Spot, SpotIn
+from .models import IntervalIn, SettingsIn, Spot, SpotIn
 from .settings import SettingsStore
 from .spots import SpotStore
 from .worker import DetectionWorker
@@ -103,6 +103,16 @@ async def reload_settings():
     if worker is None:
         raise HTTPException(status_code=503, detail="Worker ainda não iniciado")
     return worker.reload_settings()
+
+
+@app.post("/api/settings")
+async def update_settings(settings_in: SettingsIn):
+    """Atualiza settings (sliders da tela), persiste em data/settings.json e
+    aplica na câmera/detector imediatamente — sem editar o JSON na mão."""
+    if worker is None:
+        raise HTTPException(status_code=503, detail="Worker ainda não iniciado")
+    partial = settings_in.model_dump(exclude_none=True)
+    return worker.update_settings(partial)
 
 
 def _mjpeg_generator():

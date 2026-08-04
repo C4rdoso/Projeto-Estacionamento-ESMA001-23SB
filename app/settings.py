@@ -54,3 +54,21 @@ class SettingsStore:
         with self._lock:
             self._settings = self._load()
             return dict(self._settings)
+
+    def update(self, partial: dict) -> dict:
+        """Aplica uma atualização parcial (ex.: vinda dos sliders da tela),
+        persiste em data/settings.json e retorna os valores resultantes."""
+        with self._lock:
+            merged = dict(self._settings)
+            camera_controls = partial.get("camera_controls")
+            if camera_controls:
+                merged["camera_controls"] = {**merged.get("camera_controls", {}), **camera_controls}
+            for key, value in partial.items():
+                if key != "camera_controls":
+                    merged[key] = value
+
+            with self._path.open("w", encoding="utf-8") as f:
+                json.dump(merged, f, indent=2, ensure_ascii=False)
+
+            self._settings = merged
+            return dict(merged)

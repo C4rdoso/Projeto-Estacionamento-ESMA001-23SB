@@ -72,6 +72,13 @@ class DetectionWorker:
         self._apply_settings(settings)
         return settings
 
+    def update_settings(self, partial: dict) -> dict:
+        """Aplica e persiste uma atualização parcial (sliders da tela de
+        configurações), sem precisar editar data/settings.json na mão."""
+        settings = self._settings_store.update(partial)
+        self._apply_settings(settings)
+        return settings
+
     def _apply_settings(self, settings: dict):
         self._detector.confidence = settings["confidence_threshold"]
         self._jpeg_quality = settings["jpeg_quality"]

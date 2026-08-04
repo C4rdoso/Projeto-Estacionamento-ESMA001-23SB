@@ -29,8 +29,11 @@
   --radius-md: 10px;
   --radius-lg: 16px;
   
-  --font-heading: 'Montserrat', sans-serif;
-  --font-body: 'Inter', sans-serif;
+  /* Pilha de fontes do sistema: mesmo visual geométrico/limpo do Montserrat+Inter,
+     sem baixar nada da Google Fonts (evita 2 handshakes externos + ~8 arquivos de
+     fonte a cada carregamento — pesado numa Pi servindo a página pela rede local). */
+  --font-heading: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-body: -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
 /* Reset & Base */
@@ -452,6 +455,8 @@ body {
 .text-success { color: var(--color-free); }
 .text-danger { color: var(--color-occupied); }
 
+.icon { flex-shrink: 0; }
+
 /* 4. Team Credits & Brand Section */
 .info-section {
   display: flex;
@@ -689,8 +694,10 @@ body {
 }
 
 .modal::backdrop {
-  background: rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(2px);
+  /* Sem backdrop-filter: blur() é caro pra GPU da Pi (composição de tela
+     inteira a cada frame); um overlay um pouco mais escuro dá o mesmo
+     destaque ao modal sem esse custo. */
+  background: rgba(0, 0, 0, 0.6);
 }
 
 .modal-content {
@@ -750,14 +757,47 @@ body {
   border-radius: var(--radius-sm);
 }
 
-#settings-view {
-  list-style: none;
-  padding-left: 0;
-  margin-top: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  font-size: 0.9rem;
+.settings-group {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+
+.settings-group h4 {
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ufabc-green);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 10px;
+}
+
+.slider-row {
+  display: grid;
+  grid-template-columns: 1fr 2fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.slider-row label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  accent-color: var(--ufabc-green);
+}
+
+.slider-value {
+  min-width: 42px;
+  text-align: right;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: #222;
 }
 
 #settings-hint {
